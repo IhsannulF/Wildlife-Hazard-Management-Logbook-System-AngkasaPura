@@ -55,6 +55,11 @@
           <span>Hotspot Satwa</span>
         </label>
         <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900 cursor-pointer select-none bg-card-bg px-2 py-1 rounded border border-border-subtle shadow-2xs transition-colors">
+          <input type="checkbox" id="toggleLayerTitikPengamatan" checked onchange="toggleGisLayer('layerTitikPengamatan', this.checked)" class="rounded text-injourney-teal focus:ring-injourney-teal text-xs w-3.5 h-3.5">
+          <span class="material-symbols-outlined text-[15px] text-indigo-600 leading-none">visibility</span>
+          <span>Titik P1–P9</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900 cursor-pointer select-none bg-card-bg px-2 py-1 rounded border border-border-subtle shadow-2xs transition-colors">
           <input type="checkbox" id="toggleLayerFacilities" checked onchange="toggleGisLayer('layerFacilities', this.checked)" class="rounded text-injourney-teal focus:ring-injourney-teal text-xs w-3.5 h-3.5">
           <span class="material-symbols-outlined text-[15px] text-sky-600 leading-none">flight</span>
           <span>Fasilitas Bandara</span>
@@ -416,6 +421,30 @@
               @endforeach
             </g>
 
+              <!-- SUB-LAYER P: TITIK PENGAMATAN P1–P9 (F3), warna = kelas risiko tertinggi di cakupan titik -->
+              <g id="layerTitikPengamatan">
+                @php
+                  $titikWarna = ['rendah' => '#10B981', 'sedang' => '#EAB308', 'tinggi' => '#F97316', 'sangat_tinggi' => '#EF4444'];
+                @endphp
+                @foreach($prioritasTitik as $prioritas)
+                  @php
+                    $titikCell = \App\Support\GridCode::toCell($prioritas['titik']->grid);
+                  @endphp
+                  @if($titikCell)
+                    @php
+                      $titikX = round($x0 + ($titikCell['col'] + 0.5) * $cw, 2);
+                      $titikY = round($y0 + ($titikCell['row'] + 0.5) * $rh, 2);
+                      $titikLabel = $prioritas['kelas'] ? \App\Services\Risk\GridRiskService::CLASS_LABELS[$prioritas['kelas']] : 'Tanpa Data Burung';
+                    @endphp
+                    <g class="cursor-pointer" onclick="selectGrid('{{ $prioritas['grid_terburuk'] ?? $prioritas['titik']->grid }}')" data-titik="{{ $prioritas['titik']->kode }}">
+                      <title>{{ $prioritas['titik']->kode }} {{ $prioritas['titik']->nama }} — prioritas #{{ $prioritas['peringkat'] }}, {{ $titikLabel }}{{ $prioritas['skor'] !== null ? ' (S maks '.number_format($prioritas['skor'], 1, ',', '.').' di Grid '.$prioritas['grid_terburuk'].')' : '' }}, {{ $prioritas['total_ekor'] }} ekor di cakupan</title>
+                      <circle cx="{{ $titikX }}" cy="{{ $titikY - 15 }}" r="8.5" fill="{{ $titikWarna[$prioritas['kelas']] ?? '#64748B' }}" stroke="#FFFFFF" stroke-width="1.6" />
+                      <polygon points="{{ $titikX - 4 }},{{ $titikY - 8.5 }} {{ $titikX + 4 }},{{ $titikY - 8.5 }} {{ $titikX }},{{ $titikY - 2 }}" fill="#FFFFFF" />
+                      <text x="{{ $titikX }}" y="{{ $titikY - 12.3 }}" font-size="7.5" font-weight="900" fill="#FFFFFF" text-anchor="middle" font-family="'DM Sans', monospace" pointer-events="none">{{ $prioritas['titik']->kode }}</text>
+                    </g>
+                  @endif
+                @endforeach
+              </g>
             <!-- ================= ACTIVE SELECTION RETICLE (ANIMATED HIGHLIGHT) ================= -->
             <g id="activeSelectionGroup">
               <rect id="activeSelectionBox" x="0" y="0" width="32.45" height="32.92" rx="2" fill="none" stroke="#38BDF8" stroke-width="2.5" class="hidden transition-all duration-300 pointer-events-none" filter="url(#glowTeal)" />

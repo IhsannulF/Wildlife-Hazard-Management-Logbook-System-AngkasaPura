@@ -9,6 +9,7 @@ use App\Models\FormField;
 use App\Models\FotoLaporan;
 use App\Models\JenisSatwa;
 use App\Models\Laporan;
+use App\Models\TitikPengamatan;
 use App\Models\User;
 use App\Services\DataQuality\DataQualityService;
 use App\Services\Statistics\BirdStatisticsService;
@@ -359,25 +360,8 @@ class DashboardController extends Controller
         }
         $backupTemuanList = $backupTemuanQuery->paginate($perPage, ['*'], 'backup_page')->withQueryString();
 
-        // Sub-data: Master Titik & Zona Juanda (RWY 10/28). Grid diperkirakan dari gridmap
-        // (runway kolom 5–25, baris G–H; utara = baris A, selatan = baris L); diganti master P1–P9 di F3.
-        $masterTitikList = [
-            ['kode' => 'Titik 1', 'zona' => 'Threshold RWY 10 (Barat)', 'grid' => 'G-5', 'deskripsi' => 'Bahu landasan & runway strip dekat threshold RWY 10', 'tipe' => 'Airside Critical', 'status' => 'Aktif'],
-            ['kode' => 'Titik 2', 'zona' => 'Taxiway Paralel Utara', 'grid' => 'F-12', 'deskripsi' => 'Persimpangan taxiway dekat Apron C & kanal drainase terbuka', 'tipe' => 'Movement Area', 'status' => 'Aktif'],
-            ['kode' => 'Titik 3', 'zona' => 'Threshold RWY 28 (Timur)', 'grid' => 'G-25', 'deskripsi' => 'Bahu landasan timur & area rumput terbuka dekat threshold RWY 28', 'tipe' => 'Airside Critical', 'status' => 'Aktif'],
-            ['kode' => 'Titik 4', 'zona' => 'Perimeter Selatan', 'grid' => 'K-12', 'deskripsi' => 'Pagar perimeter batas selatan berdekatan kanal & tambak', 'tipe' => 'Perimeter Strip', 'status' => 'Aktif'],
-            ['kode' => 'Titik 5', 'zona' => 'Apron A / Terminal 2', 'grid' => 'J-11', 'deskripsi' => 'Pelataran parkir pesawat Terminal 2 & area GSE', 'tipe' => 'Apron Area', 'status' => 'Aktif'],
-            ['kode' => 'Titik 6', 'zona' => 'Runway Strip Tengah', 'grid' => 'H-15', 'deskripsi' => 'Area rumput antara runway 10/28 dan taxiway paralel', 'tipe' => 'Airside Critical', 'status' => 'Aktif'],
-            ['kode' => 'Titik 7', 'zona' => 'Regulating Pond 1', 'grid' => 'F-10', 'deskripsi' => 'Kolam retensi air hujan sisi utara taxiway (habitat burung air)', 'tipe' => 'Retention Basin', 'status' => 'Aktif'],
-            ['kode' => 'Titik 8', 'zona' => 'Perimeter Timur', 'grid' => 'G-28', 'deskripsi' => 'Perimeter batas timur di luar ujung RWY 28', 'tipe' => 'Perimeter Strip', 'status' => 'Aktif'],
-            ['kode' => 'Zona 1-1', 'zona' => 'Sektor Approach RWY 10', 'grid' => 'G-3', 'deskripsi' => 'Sektor pengamatan intensif kerucut approach/departure barat', 'tipe' => 'Special Sector', 'status' => 'Aktif'],
-            ['kode' => 'Zona 1-2', 'zona' => 'Sektor Runway Strip Tengah', 'grid' => 'G-15', 'deskripsi' => 'Sektor pengamatan tengah runway strip', 'tipe' => 'Special Sector', 'status' => 'Aktif'],
-            ['kode' => 'Zona 1-3', 'zona' => 'Sektor Approach RWY 28', 'grid' => 'G-27', 'deskripsi' => 'Sektor pengamatan kerucut approach/departure timur', 'tipe' => 'Special Sector', 'status' => 'Aktif'],
-            ['kode' => 'Zona 1-4', 'zona' => 'Sektor Taxiway & Apron B', 'grid' => 'E-18', 'deskripsi' => 'Sektor jalur pergerakan taxiway & Apron B Terminal 1', 'tipe' => 'Special Sector', 'status' => 'Aktif'],
-            ['kode' => 'Zona 2', 'zona' => 'Sektor Perimeter Utara', 'grid' => 'A-15', 'deskripsi' => 'Sektor batas pagar luar sisi utara bandara', 'tipe' => 'Buffer Zone', 'status' => 'Aktif'],
-            ['kode' => 'Zona 2-1', 'zona' => 'Sektor Kanal Utara', 'grid' => 'B-9', 'deskripsi' => 'Sektor kanal terbuka saluran drainase sisi utara', 'tipe' => 'Buffer Zone', 'status' => 'Aktif'],
-            ['kode' => 'Zona 2-5', 'zona' => 'Sektor Tambak Selatan', 'grid' => 'L-20', 'deskripsi' => 'Sektor perbatasan tambak warga sisi selatan perimeter', 'tipe' => 'Buffer Zone', 'status' => 'Aktif'],
-        ];
+        // Sub-data: Master titik pengamatan P1–P9 (PRD v2.1 FR-3.1).
+        $masterTitikList = TitikPengamatan::query()->orderBy('urutan')->orderBy('id')->get();
 
         // Sub-data: Master Jenis
         $masterJenisQuery = JenisSatwa::query();
@@ -425,13 +409,13 @@ class DashboardController extends Controller
             ->unique();
 
         $titikGridLookup = [];
-        foreach ($masterTitikList as $m) {
-            $titikGridLookup[strtoupper($m['grid'])] = [
-                'grid' => strtoupper($m['grid']),
-                'zona' => $m['zona'] ?? 'Airside',
-                'deskripsi' => $m['deskripsi'] ?? '',
-                'tipe' => $m['tipe'] ?? 'Airside Critical',
-                'hotspot' => in_array(strtoupper($m['grid']), array_map('strtoupper', $topGrids)),
+        foreach ($masterTitikList as $titik) {
+            $titikGridLookup[strtoupper($titik->grid)] = [
+                'grid' => strtoupper($titik->grid),
+                'zona' => $titik->kode.' '.$titik->nama,
+                'deskripsi' => (string) $titik->fokus,
+                'tipe' => 'Titik Pengamatan',
+                'hotspot' => in_array(strtoupper($titik->grid), array_map('strtoupper', $topGrids)),
             ];
         }
 

@@ -163,6 +163,14 @@
     <!-- 2. PANORAMIC AIRSIDE RUNWAY GRID MAP -->
     @include('admin.statistik.map-canvas')
 
+    <!-- 2b. PRIORITAS TITIK PENGAMATAN P1–P9 (F3) -->
+    @include('partials.titik-pengamatan-prioritas', [
+      'prioritas' => $prioritasTitik,
+      'judul' => 'Prioritas Titik Pengamatan P1–P9',
+      'keterangan' => 'Warna = kelas skor zonasi tertinggi di cakupan tiap titik pada periode '.$periodeLabel.'. Klik untuk membuka grid terberat.',
+      'klikPilihGrid' => true,
+    ])
+
     <!-- 3. DETAIL & AUDIT ROW BELOW WIDE AIRSIDE MAP -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
       <!-- DETAIL GRID TERPILIH & FILTER CEPAT (SPAN 2 COLUMNS) -->

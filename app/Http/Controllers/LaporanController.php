@@ -11,9 +11,12 @@ use App\Models\JenisSatwa;
 use App\Models\Laporan;
 use App\Models\MasterAlatDispersal;
 use App\Models\TindakanPengusiran;
+use App\Models\TitikPengamatan;
 use App\Models\User;
 use App\Services\IcaoRiskMatrixService;
+use App\Services\Risk\BirdstrikeProbabilityService;
 use App\Services\Risk\GridRiskService;
+use App\Services\Risk\ObservationPointService;
 use App\Support\GridCode;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -113,9 +116,11 @@ class LaporanController extends Controller
         $gridmapImage = ($gridField && $gridField->gridmap_path) ? $gridField->gridmap_path : 'gridmap_injourney.jpeg';
         $gridAgg = $this->getGridAggregation();
         $alat_dispersal_opt = MasterAlatDispersal::query()->aktif()->orderBy('id')->get(['id', 'nama_alat']);
+        $titik_pengamatan_opt = TitikPengamatan::query()->aktif()->orderBy('urutan')->get(['id', 'kode', 'nama', 'grid', 'cakupan_grid', 'urutan']);
 
         return view('user.form-pengaduan', compact(
             'alat_dispersal_opt',
+            'titik_pengamatan_opt',
             'user',
             'unitKerjaUser',
             'formFields',
@@ -256,6 +261,18 @@ class LaporanController extends Controller
     }
 
     /**
+     * Titik pengamatan laporan (FR-3.2): pilihan petugas bila titik itu aktif, selain itu titik terdekat dari grid laporan.
+     */
+    private function observationPointId(?int $chosenId, ?string $grid): ?int
+    {
+        if ($chosenId !== null && TitikPengamatan::query()->aktif()->whereKey($chosenId)->exists()) {
+            return $chosenId;
+        }
+
+        return app(ObservationPointService::class)->nearestFor($grid)?->id;
+    }
+
+    /**
      * Draf PWA menyimpan isian form sebagai kunci datar (mis. "satwa[0][lokasi][0][jumlah]").
      * Ubah ke array bersarang agar dibaca sama seperti request form biasa.
      *
@@ -289,6 +306,7 @@ class LaporanController extends Controller
             'satwa.*.lokasi.*.ketinggian' => ['nullable', Rule::in(array_keys(DetailSatwa::KETINGGIAN))],
             'pengusiran_alat_id' => ['nullable', 'integer', Rule::exists('master_alat_dispersal', 'id')->where('aktif', true)],
             'pengusiran_hasil' => ['nullable', Rule::in(array_keys(TindakanPengusiran::HASIL))],
+            'titik_pengamatan_id' => ['nullable', 'integer', Rule::exists('titik_pengamatan', 'id')->where('aktif', true)],
             ...self::PHOTO_LOCATION_RULES,
         ];
 
@@ -363,6 +381,7 @@ class LaporanController extends Controller
             'area_inspeksi' => $request->input('area_inspeksi', ''),
             'tanda_tangan' => $request->input('tanda_tangan'),
             'grid_lokasi' => strtoupper($firstGrid ?: '-'),
+            'titik_pengamatan_id' => $this->observationPointId($request->integer('titik_pengamatan_id') ?: null, $firstGrid),
             'gps_lat' => $request->input('gps_lat'),
             'gps_lng' => $request->input('gps_lng'),
             'ciri_ukuran' => $request->input('ciri_ukuran', '-'),
@@ -471,6 +490,8 @@ class LaporanController extends Controller
                 ->update(['laporan_id' => $laporan->id]);
         }
 
+        app(BirdstrikeProbabilityService::class)->refreshQuietly();
+
         return redirect()->route('user.dashboard')->with('sukses', 'Laporan berhasil dikirim dan tersimpan di sistem.');
     }
 
@@ -563,6 +584,7 @@ class LaporanController extends Controller
             'area_inspeksi' => $areaInspeksi,
             'tanda_tangan' => $signature,
             'grid_lokasi' => strtoupper($firstGrid ?: '-'),
+            'titik_pengamatan_id' => $this->observationPointId(is_numeric($payload['titik_pengamatan_id'] ?? null) ? (int) $payload['titik_pengamatan_id'] : null, $firstGrid),
             'gps_lat' => $gpsLat,
             'gps_lng' => $gpsLng,
             'risk_score' => $riskAssessment['score'] ?? 1,
@@ -696,6 +718,8 @@ class LaporanController extends Controller
             isset($payload['pengusiran_alat_id']) ? (int) $payload['pengusiran_alat_id'] : null,
             $payload['pengusiran_hasil'] ?? null
         );
+
+        app(BirdstrikeProbabilityService::class)->refreshQuietly();
 
         return response()->json([
             'success' => true,

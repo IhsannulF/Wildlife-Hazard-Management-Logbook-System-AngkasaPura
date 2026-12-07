@@ -4,8 +4,11 @@ namespace App\Services\Weather;
 
 use App\Models\CuacaSnapshot;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Throwable;
 
 /**
  * Mengambil kondisi cuaca terkini bandara dari Open-Meteo dan menyimpannya sebagai snapshot 15 menit
@@ -14,6 +17,8 @@ use RuntimeException;
 class WeatherSnapshotService
 {
     public const SOURCE = 'Open-Meteo';
+
+    public const FORECAST_CACHE_KEY = 'whms_risk_prakiraan_cuaca_per_jam';
 
     private const CURRENT_VARIABLES = [
         'temperature_2m',
@@ -53,6 +58,62 @@ class WeatherSnapshotService
         $attributes = $this->mapCurrent($current);
 
         return CuacaSnapshot::updateOrCreate(['waktu' => $attributes['waktu']], $attributes);
+    }
+
+    /**
+     * Prakiraan per jam untuk slot prediksi ke depan, kunci "Y-m-d H" (WIB). Disimpan di cache agar perhitungan
+     * setelah laporan disimpan tidak perlu menghubungi Open-Meteo; `$fetch = false` hanya membaca cache.
+     * Kegagalan API menghasilkan array kosong (variabel cuaca netral), tidak pernah angka perkiraan.
+     *
+     * @return array<string, array{hujan_mm: float|null, angin_silang_kt: float|null}>
+     */
+    public function hourlyForecast(bool $fetch = true): array
+    {
+        $cached = Cache::get(self::FORECAST_CACHE_KEY);
+        if (is_array($cached) || ! $fetch) {
+            return is_array($cached) ? $cached : [];
+        }
+
+        try {
+            $hourly = Http::connectTimeout(5)
+                ->timeout(10)
+                ->get(config('whms_risk.cuaca.url'), [
+                    'latitude' => config('whms_ai.airport.lat'),
+                    'longitude' => config('whms_ai.airport.lng'),
+                    'hourly' => 'precipitation,wind_speed_10m,wind_direction_10m',
+                    'wind_speed_unit' => 'kn',
+                    'forecast_days' => 2,
+                    'timezone' => config('whms_risk.zona_waktu'),
+                ])
+                ->throw()
+                ->json('hourly');
+        } catch (Throwable $e) {
+            Log::warning('Prakiraan cuaca Open-Meteo gagal', ['error' => $e->getMessage()]);
+
+            return [];
+        }
+
+        $forecast = [];
+        foreach ((array) ($hourly['time'] ?? []) as $index => $time) {
+            $speed = $hourly['wind_speed_10m'][$index] ?? null;
+            $direction = $hourly['wind_direction_10m'][$index] ?? null;
+            $rain = $hourly['precipitation'][$index] ?? null;
+
+            $forecast[Carbon::parse($time)->format('Y-m-d H')] = [
+                'hujan_mm' => is_numeric($rain) ? (float) $rain : null,
+                'angin_silang_kt' => self::crosswindKnots(
+                    is_numeric($speed) ? (float) $speed : null,
+                    is_numeric($direction) ? (int) round((float) $direction) : null,
+                    (int) config('whms_risk.runway.heading_derajat')
+                ),
+            ];
+        }
+
+        if ($forecast !== []) {
+            Cache::put(self::FORECAST_CACHE_KEY, $forecast, now()->addMinutes(30));
+        }
+
+        return $forecast;
     }
 
     /**

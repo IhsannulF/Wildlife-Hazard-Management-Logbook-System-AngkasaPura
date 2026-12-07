@@ -372,8 +372,9 @@
         $activeAiSub = ($currentPage === 'ai_prediksi' || request()->routeIs('admin.ai.prediksi.*')) ? 'prediksi' : (
           ($currentPage === 'ai_histori' || request()->routeIs('admin.ai.histori.*')) ? 'histori' : (
           ($currentPage === 'ai_lalu_lintas' || request()->routeIs('admin.ai.lalu-lintas.*')) ? 'lalu_lintas' : (
-          ($currentPage === 'ai_pengusiran' || request()->routeIs('admin.ai.pengusiran.*')) ? 'pengusiran' : 'prediksi'
-        )));
+          ($currentPage === 'ai_pengusiran' || request()->routeIs('admin.ai.pengusiran.*')) ? 'pengusiran' : (
+          ($currentPage === 'ai_peluang' || request()->routeIs('admin.ai.peluang.*')) ? 'peluang' : 'prediksi'
+        ))));
       @endphp
       <div>
         <div class="px-2 pb-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase select-none flex items-center justify-between">
@@ -398,6 +399,12 @@
             <a href="{{ route('admin.ai.prediksi.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($isAiNav && $activeAiSub === 'prediksi') ? 'font-bold text-[#007fa3] bg-cyan-100/70 border border-cyan-200/50' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
               <span class="material-symbols-outlined text-[15px] {{ ($isAiNav && $activeAiSub === 'prediksi') ? 'text-[#00A9C1]' : 'text-slate-400' }}">query_stats</span>
               <span class="truncate">Prediksi Birdstrike</span>
+            </a>
+
+            <!-- 1b. Peluang Bird Strike per Grid (F2) -->
+            <a href="{{ route('admin.ai.peluang.index') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($isAiNav && $activeAiSub === 'peluang') ? 'font-bold text-[#007fa3] bg-cyan-100/70 border border-cyan-200/50' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
+              <span class="material-symbols-outlined text-[15px] {{ ($isAiNav && $activeAiSub === 'peluang') ? 'text-[#00A9C1]' : 'text-slate-400' }}">radar</span>
+              <span class="truncate">Peluang Bird Strike</span>
             </a>
 
             <!-- 2. Histori Insiden -->

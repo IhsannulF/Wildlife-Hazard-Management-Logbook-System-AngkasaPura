@@ -31,6 +31,7 @@ class Laporan extends Model
         'area_inspeksi',
         'tanda_tangan',
         'grid_lokasi',
+        'titik_pengamatan_id',
         'gps_lat',
         'gps_lng',
         'risk_score',
@@ -117,6 +118,11 @@ class Laporan extends Model
     public function validator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'validated_by');
+    }
+
+    public function titikPengamatan(): BelongsTo
+    {
+        return $this->belongsTo(TitikPengamatan::class, 'titik_pengamatan_id');
     }
 
     /**

@@ -66,6 +66,46 @@ class GridCode
     }
 
     /**
+     * Kode grid di sekitar sebuah grid (persegi radius sel, termasuk grid itu sendiri), dibatasi tepi gridmap.
+     *
+     * @return list<string>
+     */
+    public static function neighborhood(string $grid, int $radius = 1): array
+    {
+        $center = self::toCell($grid);
+        if ($center === null) {
+            return [];
+        }
+
+        $codes = [];
+        for ($row = $center['row'] - $radius; $row <= $center['row'] + $radius; $row++) {
+            for ($col = $center['col'] - $radius; $col <= $center['col'] + $radius; $col++) {
+                $code = self::fromCell($row, $col);
+                if ($code !== null) {
+                    $codes[] = $code;
+                }
+            }
+        }
+
+        return $codes;
+    }
+
+    /**
+     * Jarak dua grid dalam satuan sel (Euclid antar pusat sel); null bila salah satu kode tidak valid.
+     */
+    public static function cellDistance(string $from, string $to): ?float
+    {
+        $a = self::toCell($from);
+        $b = self::toCell($to);
+
+        if ($a === null || $b === null) {
+            return null;
+        }
+
+        return hypot($a['row'] - $b['row'], $a['col'] - $b['col']);
+    }
+
+    /**
      * Convert 0-based cell coordinates to grid code (row: 0-11, col: 0-28).
      */
     public static function fromCell(int $row, int $col): ?string

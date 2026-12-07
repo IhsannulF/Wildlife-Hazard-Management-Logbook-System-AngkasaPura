@@ -57,6 +57,14 @@
       </div>
     @endif
 
+    @include('partials.peluang-birdstrike-card', ['peluangSekarang' => $peluangSekarang])
+
+    @include('partials.titik-pengamatan-prioritas', [
+      'prioritas' => $kunjungiHariIni,
+      'judul' => 'Kunjungi Hari Ini',
+      'keterangan' => 'Urutan titik P1–P9 menurut skor zonasi tertinggi di cakupannya dari temuan burung '.config('whms_risk.titik_pengamatan.jendela_hari').' hari terakhir.',
+    ])
+
     @include('partials.weather-widget')
 
     @include('partials.pengusiran-card')
