@@ -30,7 +30,8 @@
           <th class="py-2.5 px-2.5 xl:px-3 font-semibold whitespace-nowrap" scope="col">Waktu &amp; Tanggal</th>
           <th class="py-2.5 px-2.5 xl:px-3 font-semibold" scope="col">Petugas &amp; Unit</th>
           <th class="py-2.5 px-2.5 xl:px-3 font-semibold" scope="col">Spesies &amp; Qty</th>
-          <th class="py-2.5 px-2.5 xl:px-3 font-semibold" scope="col">Lokasi &amp; Grid</th>
+          <th class="py-2.5 px-2.5 xl:px-3 font-semibold" scope="col">Lokasi</th>
+          <th class="py-2.5 px-2.5 xl:px-3 font-semibold text-center whitespace-nowrap" scope="col">Grid</th>
           <th class="py-2.5 px-2.5 xl:px-3 font-semibold" scope="col">Aktivitas &amp; Risiko</th>
           <th class="py-2.5 px-2.5 xl:px-3 font-semibold text-center whitespace-nowrap" scope="col">Status Tindakan</th>
           <th class="py-2.5 px-2.5 xl:px-3 font-semibold text-center whitespace-nowrap" scope="col">Aksi &amp; Dispersal</th>
@@ -74,76 +75,62 @@
           <tr class="hover:bg-cyan-50/40 transition-colors cursor-pointer group" id="row-{{ $lap->id }}" data-id="{{ $lap->id }}" data-status="{{ $lap->status }}" data-date="{{ $dateYmd }}" onclick="openReportDetailAjax({{ $lap->id }})" title="Klik untuk membuka rincian lengkap">
             <!-- Register / ID -->
             <td class="py-2.5 px-2.5 xl:px-3 font-code-coordinate text-code-coordinate whitespace-nowrap">
-              <div class="flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full shrink-0 {{ $isPending ? 'bg-alert-amber' : 'bg-resolved-emerald' }}"></span>
-                <span class="font-bold text-on-surface group-hover:text-injourney-teal transition-colors flex items-center gap-1 text-[11px] xl:text-xs">
-                  {{ $regId }}
-                  <span class="material-symbols-outlined text-[13px] opacity-0 group-hover:opacity-100 text-injourney-teal transition-opacity">open_in_new</span>
-                </span>
-              </div>
+              <span class="font-bold text-on-surface group-hover:text-injourney-teal transition-colors text-[11px] xl:text-xs">
+                {{ $regId }}
+              </span>
             </td>
 
             <!-- Waktu & Tanggal -->
             <td class="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">
               <div class="font-semibold text-on-surface text-[11px] xl:text-xs">{{ $tglFormatted }}</div>
-              <div class="text-[10px] xl:text-[11px] text-secondary font-mono flex items-center gap-1 mt-0.5">
-                <span class="material-symbols-outlined text-[12px] text-slate-400">schedule</span>
+              <div class="text-[10px] xl:text-[11px] text-secondary font-mono mt-0.5">
                 {{ $jamFormatted }}
               </div>
             </td>
 
             <!-- Petugas & Unit -->
             <td class="py-2.5 px-2.5 xl:px-3">
-              <div class="flex items-center gap-2">
-                <div class="w-6 h-6 rounded-full bg-surface-container-high text-on-surface font-bold text-[10px] flex items-center justify-center shrink-0">
-                  {{ $officerInitials }}
-                </div>
-                <div class="min-w-0">
-                  <span class="font-medium text-on-surface text-[11px] xl:text-xs block truncate max-w-[90px] xl:max-w-[125px]" title="{{ $officerName }}">{{ $officerName }}</span>
-                  <span class="font-label-sm text-[9px] xl:text-[10px] text-secondary block truncate max-w-[90px] xl:max-w-[125px]" title="{{ $unitName }}">{{ $unitName }}</span>
-                </div>
+              <div class="min-w-0">
+                <span class="font-medium text-on-surface text-[11px] xl:text-xs block truncate max-w-[115px] xl:max-w-[155px]" title="{{ $officerName }}">{{ $officerName }}</span>
+                <span class="font-label-sm text-[9px] xl:text-[10px] text-secondary block truncate max-w-[115px] xl:max-w-[155px]" title="{{ $unitName }}">{{ $unitName }}</span>
               </div>
             </td>
 
             <!-- Spesies & Kuantitas -->
             <td class="py-2.5 px-2.5 xl:px-3">
-              <div class="flex items-center gap-1.5 xl:gap-2">
-                <div class="w-6 h-6 rounded-lg bg-surface-container-low flex items-center justify-center shrink-0">
-                  <span class="material-symbols-outlined {{ $iconColor }} text-sm">{{ $speciesIcon }}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1">
+                  <span class="font-semibold text-on-surface text-[11px] xl:text-xs truncate max-w-[105px] xl:max-w-[145px]" title="{{ $speciesName }}">{{ $speciesName }}</span>
+                  <span class="inline-flex items-center px-1 py-0.2 rounded-full text-[9px] font-bold bg-surface-container text-on-surface shrink-0">
+                    {{ $totalQty }}
+                  </span>
                 </div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1">
-                    <span class="font-semibold text-on-surface text-[11px] xl:text-xs truncate max-w-[85px] xl:max-w-[120px]" title="{{ $speciesName }}">{{ $speciesName }}</span>
-                    <span class="inline-flex items-center px-1 py-0.2 rounded-full text-[9px] font-bold bg-surface-container text-on-surface shrink-0">
-                      {{ $totalQty }}
-                    </span>
+                @if($lap->ciri_ukuran)
+                  <div class="text-[10px] text-secondary group-hover:text-injourney-teal mt-0.5 truncate max-w-[115px] xl:max-w-[155px]" title="{{ $lap->ciri_ukuran }} (Klik untuk lihat lengkap)">
+                    <span class="truncate">{{ Str::limit($lap->ciri_ukuran, 18) }}</span>
                   </div>
-                  @if($lap->ciri_ukuran)
-                    <div class="text-[10px] text-secondary group-hover:text-injourney-teal flex items-center gap-0.5 mt-0.5 truncate max-w-[95px] xl:max-w-[130px]" title="{{ $lap->ciri_ukuran }} (Klik untuk lihat lengkap)">
-                      <span class="truncate">{{ Str::limit($lap->ciri_ukuran, 18) }}</span>
-                    </div>
-                  @endif
-                </div>
+                @endif
               </div>
             </td>
 
-            <!-- Lokasi & Grid -->
+            <!-- Lokasi -->
             <td class="py-2.5 px-2.5 xl:px-3">
-              <div class="flex items-center gap-1.5">
-                <span class="text-on-surface font-medium text-[11px] xl:text-xs truncate max-w-[80px] xl:max-w-[115px]" title="{{ $lap->area_inspeksi ?: 'Sisi Udara' }}">
-                  {{ $lap->area_inspeksi ?: 'Sisi Udara' }}
-                </span>
-                <span class="inline-flex items-center px-1.5 py-0.5 rounded font-code-coordinate text-[9px] xl:text-[10px] font-bold shrink-0 {{ $isPending ? 'bg-rose-50 text-warning-rose border border-rose-200' : 'bg-surface-container text-on-surface border border-border-subtle' }}">
-                  {{ $gridName }}
-                </span>
-              </div>
+              <span class="text-on-surface font-medium text-[11px] xl:text-xs block truncate max-w-[95px] xl:max-w-[130px]" title="{{ $lap->area_inspeksi ?: 'Sisi Udara' }}">
+                {{ $lap->area_inspeksi ?: 'Sisi Udara' }}
+              </span>
+            </td>
+
+            <!-- Grid -->
+            <td class="py-2.5 px-2.5 xl:px-3 text-center whitespace-nowrap">
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded font-code-coordinate text-[9px] xl:text-[10px] font-bold shrink-0 {{ $isPending ? 'bg-rose-50 text-warning-rose border border-rose-200' : 'bg-surface-container text-on-surface border border-border-subtle' }}">
+                {{ $gridName }}
+              </span>
             </td>
 
             <!-- Aktivitas & Risiko -->
             <td class="py-2.5 px-2.5 xl:px-3">
               <div class="max-w-[115px] xl:max-w-[155px]">
-                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] xl:text-[11px] font-medium {{ $isPending ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-surface-container text-on-surface' }} truncate max-w-full">
-                  <span class="material-symbols-outlined text-[12px] {{ $isPending ? 'text-alert-amber' : 'text-secondary' }}">{{ $isPending ? 'warning' : 'info' }}</span>
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] xl:text-[11px] font-medium {{ $isPending ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-surface-container text-on-surface' }} truncate max-w-full">
                   <span class="truncate">{{ Str::limit($lap->aktivitas_satwa ?: ($lap->detail_pengusiran ?: 'Aktivitas terpantau'), 16) }}</span>
                 </span>
                 @if($lap->kondisi_apron)
@@ -157,13 +144,11 @@
             <!-- Status Tindakan -->
             <td class="py-2.5 px-2.5 xl:px-3 text-center whitespace-nowrap" id="status-cell-{{ $lap->id }}">
               @if($isResolved)
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] xl:text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  <span class="w-1.5 h-1.5 rounded-full bg-resolved-emerald"></span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] xl:text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                   Ditangani
                 </span>
               @else
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] xl:text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                  <span class="w-1.5 h-1.5 rounded-full bg-alert-amber"></span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] xl:text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                   Belum Ditangani
                 </span>
               @endif
@@ -201,7 +186,7 @@
           </tr>
         @empty
           <tr>
-            <td colspan="8" class="text-center py-12 text-secondary">
+            <td colspan="9" class="text-center py-12 text-secondary">
               <div class="flex flex-col items-center justify-center gap-2">
                 <span class="material-symbols-outlined text-4xl text-outline">inbox</span>
                 <span class="font-semibold text-sm">Tidak ada data laporan satwa yang sesuai filter.</span>
@@ -211,7 +196,7 @@
           </tr>
         @endforelse
         <tr id="noResultsRow" class="hidden">
-          <td colspan="8" class="text-center py-12 text-secondary">
+          <td colspan="9" class="text-center py-12 text-secondary">
             <div class="flex flex-col items-center justify-center gap-2">
               <span class="material-symbols-outlined text-4xl text-outline">search_off</span>
               <span class="font-semibold text-sm">Tidak ada data laporan yang cocok dengan rentang tanggal atau kata kunci ini.</span>

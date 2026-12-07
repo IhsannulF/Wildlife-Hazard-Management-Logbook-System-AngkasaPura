@@ -267,8 +267,7 @@
       const statusCell = document.getElementById(`status-cell-${activeModalLaporanId}`);
       if (statusCell) {
         statusCell.innerHTML = `
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-            <span class="w-2 h-2 rounded-full bg-resolved-emerald"></span>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
             Sudah Ditangani
           </span>
         `;
@@ -316,8 +315,7 @@
       const statusCell = document.getElementById(`status-cell-${id}`);
       if (statusCell) {
         statusCell.innerHTML = `
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-            <span class="w-2 h-2 rounded-full bg-resolved-emerald"></span>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
             Sudah Ditangani
           </span>
         `;
@@ -673,8 +671,7 @@
               const statusCell = document.getElementById(`status-cell-${activeModalLaporanId}`);
               if (statusCell) {
                 statusCell.innerHTML = `
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] xl:text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    <span class="w-1.5 h-1.5 rounded-full bg-resolved-emerald"></span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] xl:text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                     Ditangani
                   </span>
                 `;
