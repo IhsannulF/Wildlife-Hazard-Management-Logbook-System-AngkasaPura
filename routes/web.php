@@ -74,7 +74,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/verifikasi/detail-temuan', [AdminDashboardController::class, 'verifikasiIndex'])->name('verifikasi.detail-temuan');
     Route::get('/verifikasi/backup-temuan', [AdminDashboardController::class, 'verifikasiIndex'])->name('verifikasi.backup-temuan');
     Route::get('/verifikasi/master-titik', [AdminDashboardController::class, 'verifikasiIndex'])->name('verifikasi.master-titik');
-    Route::get('/verifikasi/master-jenis', [AdminDashboardController::class, 'verifikasiIndex'])->name('verifikasi.master-jenis');
+    Route::redirect('/verifikasi/master-jenis', '/admin/manajemen')->name('verifikasi.master-jenis');
     Route::get('/verifikasi/master-preview', [AdminDashboardController::class, 'verifikasiIndex'])->name('verifikasi.master-preview');
     Route::get('/laporan/{id}/detail', [AdminDashboardController::class, 'getDetail'])->name('laporan.detail');
     Route::post('/laporan/{id}/update', [AdminDashboardController::class, 'update'])->name('laporan.update');

@@ -143,7 +143,6 @@ class VerifikasiBATest extends TestCase
             '/admin/verifikasi/detail-temuan' => 'Detail Temuan Individu Satwa Liar',
             '/admin/verifikasi/backup-temuan' => 'Back Up Detail Temuan Satwa Liar',
             '/admin/verifikasi/master-titik' => 'Master Titik &amp; Zona Pengamatan Sisi Udara (Juanda)',
-            '/admin/verifikasi/master-jenis' => 'Master Jenis Satwa Liar (Airside Wildlife Species)',
             '/admin/verifikasi/master-preview' => 'Master Preview Galeri Visual Dokumentasi Satwa',
         ];
 
@@ -153,6 +152,10 @@ class VerifikasiBATest extends TestCase
             $response->assertSee($expectedTitle, false);
             $response->assertSee('Verifikasi Berita Acara (BA)');
         }
+
+        $this->actingAs($admin)
+            ->get('/admin/verifikasi/master-jenis')
+            ->assertRedirect('/admin/manajemen');
     }
 
     public function test_admin_can_filter_verifikasi_by_date_range(): void
@@ -265,14 +268,7 @@ class VerifikasiBATest extends TestCase
         $resTitik->assertSee('id="perPageTitikBottom"', false);
         $this->assertEquals(20, $resTitik->viewData('masterTitikList')->perPage());
 
-        // Sub 5: Master Jenis
-        $resJenis = $this->actingAs($admin)->get('/admin/verifikasi/master-jenis?per_page=20');
-        $resJenis->assertStatus(200);
-        $resJenis->assertSee('id="perPageJenisTop"', false);
-        $resJenis->assertSee('id="perPageJenisBottom"', false);
-        $this->assertEquals(20, $resJenis->viewData('masterJenisList')->perPage());
-
-        // Sub 6: Master Preview
+        // Sub 5: Master Preview
         $resPreview = $this->actingAs($admin)->get('/admin/verifikasi/master-preview?per_page=20');
         $resPreview->assertStatus(200);
         $resPreview->assertSee('id="perPagePreviewTop"', false);

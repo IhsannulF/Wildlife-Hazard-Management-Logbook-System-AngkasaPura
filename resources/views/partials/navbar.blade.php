@@ -242,7 +242,7 @@
       <div class="px-2 pb-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase select-none">Menu Operasional</div>
       <div class="space-y-1">
         @php
-          $isVerifNav = ($currentPage === 'verifikasi' || request()->routeIs('admin.verifikasi*') || request()->get('tab') === 'verifikasi');
+          $isVerifNav = ($currentPage === 'verifikasi' || $currentPage === 'manajemen' || request()->routeIs('admin.verifikasi*') || request()->routeIs('admin.manajemen') || request()->get('tab') === 'verifikasi');
         @endphp
         <!-- Dashboard -->
         <a href="{{ $homeRoute }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($currentPage === 'dashboard' || request()->routeIs('admin.dashboard') || request()->routeIs('user.dashboard')) && !$isVerifNav ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
@@ -273,11 +273,11 @@
 
           @php
             $activeSub = $currentSub ?? (
+              ($currentPage === 'manajemen' || request()->routeIs('admin.manajemen')) ? 'katalog-satwa' : (
               request()->routeIs('admin.verifikasi.patroli') ? 'patroli' : (
               request()->routeIs('admin.verifikasi.detail-temuan') ? 'detail-temuan' : (
               request()->routeIs('admin.verifikasi.backup-temuan') ? 'backup-temuan' : (
               request()->routeIs('admin.verifikasi.master-titik') ? 'master-titik' : (
-              request()->routeIs('admin.verifikasi.master-jenis') ? 'master-jenis' : (
               request()->routeIs('admin.verifikasi.master-preview') ? 'master-preview' : 'autocrat')))))
             );
           @endphp
@@ -325,10 +325,10 @@
                 <span class="truncate">Master Titik</span>
               </a>
 
-              <!-- 6. Master Jenis -->
-              <a href="{{ route('admin.verifikasi.master-jenis') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($isVerifNav && $activeSub === 'master-jenis') ? 'font-bold text-[#007fa3] bg-cyan-100/70 border border-cyan-200/50' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
-                <span class="material-symbols-outlined text-[15px] {{ ($isVerifNav && $activeSub === 'master-jenis') ? 'text-[#00A9C1]' : 'text-slate-400' }}">flutter_dash</span>
-                <span class="truncate">Master Jenis</span>
+              <!-- 6. Katalog Satwa -->
+              <a href="{{ route('admin.manajemen') }}" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($isVerifNav && $activeSub === 'katalog-satwa') ? 'font-bold text-[#007fa3] bg-cyan-100/70 border border-cyan-200/50' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/80' }}">
+                <span class="material-symbols-outlined text-[15px] {{ ($isVerifNav && $activeSub === 'katalog-satwa') ? 'text-[#00A9C1]' : 'text-slate-400' }}">pets</span>
+                <span class="truncate">Katalog Satwa</span>
               </a>
 
               <!-- 7. Master Preview -->
@@ -345,12 +345,6 @@
       <div>
         <div class="px-2 pb-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase select-none">Master Data &amp; Regulasi</div>
         <div class="space-y-1">
-          <!-- Katalog Satwa -->
-          <a href="{{ route('admin.manajemen') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($currentPage === 'manajemen' || request()->routeIs('admin.manajemen')) ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-            <span class="material-symbols-outlined text-lg {{ ($currentPage === 'manajemen' || request()->routeIs('admin.manajemen')) ? 'text-[#00A9C1]' : 'text-slate-400' }}">pets</span>
-            <span class="flex-1">Katalog Satwa</span>
-          </a>
-
           <!-- Manajemen User -->
           <a href="{{ route('admin.users') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($currentPage === 'users' || request()->routeIs('admin.users')) ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
             <span class="material-symbols-outlined text-lg {{ ($currentPage === 'users' || request()->routeIs('admin.users')) ? 'text-[#00A9C1]' : 'text-slate-400' }}">manage_accounts</span>

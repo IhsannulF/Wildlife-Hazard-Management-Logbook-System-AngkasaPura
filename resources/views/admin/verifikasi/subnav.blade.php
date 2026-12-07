@@ -47,12 +47,12 @@
       </span>
     </a>
 
-    <!-- 6. Master Jenis -->
-    <a href="{{ route('admin.verifikasi.master-jenis') }}" class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-label-md transition-all {{ $currentSub === 'master-jenis' ? 'bg-injourney-teal text-white font-bold shadow-sm' : 'text-secondary hover:text-on-surface hover:bg-surface-container-low' }}">
-      <span class="material-symbols-outlined text-base">flutter_dash</span>
-      <span>Master Jenis</span>
-      <span class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] {{ $currentSub === 'master-jenis' ? 'bg-white/20 text-white' : 'bg-surface-container-high text-secondary' }}">
-        {{ count($masterJenisList ?? []) }} Spesies
+    <!-- 6. Katalog Satwa -->
+    <a href="{{ route('admin.manajemen') }}" class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-label-md transition-all {{ request()->routeIs('admin.manajemen') ? 'bg-injourney-teal text-white font-bold shadow-sm' : 'text-secondary hover:text-on-surface hover:bg-surface-container-low' }}">
+      <span class="material-symbols-outlined text-base">pets</span>
+      <span>Katalog Satwa</span>
+      <span class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] {{ request()->routeIs('admin.manajemen') ? 'bg-white/20 text-white' : 'bg-surface-container-high text-secondary' }}">
+        Katalog
       </span>
     </a>
 
