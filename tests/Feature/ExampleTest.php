@@ -155,7 +155,7 @@ class ExampleTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/statistik');
         $response->assertStatus(200);
         $response->assertSee('Filter Cepat Kategori Satwa &amp; Zona', false);
-        $response->assertSee('Peringkat 5 Grid Hotspot Teratas');
+        $response->assertSee('Top 10 Hotspot (Skor Zonasi Tertinggi)');
         $response->assertSee('Daftar Log Koordinat Grid Aktif &amp; Pemantauan Intervensi', false);
         $response->assertSee('tablePaginationBar');
         $response->assertSee('btnAuditNext');

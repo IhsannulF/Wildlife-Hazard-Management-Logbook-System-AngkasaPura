@@ -7,9 +7,11 @@ use App\Http\Controllers\Admin\FormInspeksiController;
 use App\Http\Controllers\Admin\HistoriBirdstrikeController as AdminHistoriBirdstrikeController;
 use App\Http\Controllers\Admin\KepadatanPenerbanganController as AdminKepadatanPenerbanganController;
 use App\Http\Controllers\Admin\ManajemenController as AdminManajemenController;
+use App\Http\Controllers\Admin\PeluangBirdstrikeController as AdminPeluangBirdstrikeController;
 use App\Http\Controllers\Admin\PengusiranController as AdminPengusiranController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\StatistikController as AdminStatistikController;
+use App\Http\Controllers\Admin\TitikPengamatanController as AdminTitikPengamatanController;
 use App\Http\Controllers\AiIdentifikasiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LaporanController;
@@ -74,6 +76,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/verifikasi/detail-temuan', [AdminDashboardController::class, 'verifikasiIndex'])->name('verifikasi.detail-temuan');
     Route::get('/verifikasi/backup-temuan', [AdminDashboardController::class, 'verifikasiIndex'])->name('verifikasi.backup-temuan');
     Route::get('/verifikasi/master-titik', [AdminDashboardController::class, 'verifikasiIndex'])->name('verifikasi.master-titik');
+    Route::put('/titik-pengamatan/{titikPengamatan}', [AdminTitikPengamatanController::class, 'update'])->name('titik-pengamatan.update');
     Route::redirect('/verifikasi/master-jenis', '/admin/manajemen')->name('verifikasi.master-jenis');
     Route::get('/verifikasi/master-preview', [AdminDashboardController::class, 'verifikasiIndex'])->name('verifikasi.master-preview');
     Route::get('/laporan/{id}/detail', [AdminDashboardController::class, 'getDetail'])->name('laporan.detail');
@@ -141,6 +144,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         Route::post('/lalu-lintas/import', [AdminKepadatanPenerbanganController::class, 'import'])->name('lalu-lintas.import');
 
         // PRD v2.1 F0: Log Pengusiran & Master Alat Dispersal
+        Route::get('/peluang', [AdminPeluangBirdstrikeController::class, 'index'])->name('peluang.index');
+
         Route::get('/pengusiran', [AdminPengusiranController::class, 'index'])->name('pengusiran.index');
         Route::post('/pengusiran/alat', [AdminPengusiranController::class, 'storeAlat'])->name('pengusiran.alat.store');
         Route::put('/pengusiran/alat/{id}', [AdminPengusiranController::class, 'updateAlat'])->name('pengusiran.alat.update');

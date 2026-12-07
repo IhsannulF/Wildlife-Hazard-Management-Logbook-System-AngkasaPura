@@ -84,6 +84,61 @@ return [
         ],
     ],
 
+    /*
+    | F3 titik pengamatan P1–P9: daftar "Kunjungi hari ini" memakai temuan burung N hari terakhir
+    | (termasuk hari ini), sehingga urutan mengikuti kondisi terkini, bukan rata-rata 6 bulan.
+    */
+    'titik_pengamatan' => [
+        'jendela_hari' => (int) env('OBSERVATION_POINT_WINDOW_DAYS', 14),
+    ],
+
+    /*
+    | F2 peluang bird strike (PRD v2.1 §7.2–7.3): rumus baseline logistik dari kerangka prediktif Pak Bagus.
+    | logit(p) = β0 + β1·hujan + β2·angin + β3·traffic + β4·kawanan + β5·pengusiran + β6·jam; p = 1 / (1 + e^-logit).
+    | Unit prediksi = (slot 30 menit, grid, runway); slot sekarang sampai `horizon_jam` ke depan.
+    */
+    'peluang' => [
+        'beta' => [
+            'konstanta' => -5.0,
+            'hujan' => 0.4,
+            'angin' => 0.3,
+            'traffic' => 0.3,
+            'kawanan' => 1.2,
+            'pengusiran' => -0.7,
+            'jam' => 0.5,
+        ],
+
+        'slot_menit' => 30,
+        'horizon_jam' => 3,
+
+        // Kawanan & pengusiran dihitung dari 30 menit terakhir di grid; S_30m slot ke depan meluruh setengah tiap 60 menit.
+        'jendela_menit' => 30,
+        'waktu_paruh_kawanan_menit' => 60,
+
+        // x_hujan = 1 bila hujan ringan–sedang (mm/jam) pada slot; hujan lebat dianggap menekan aktivitas burung.
+        'hujan_min_mm' => 0.1,
+        'hujan_maks_mm' => 10.0,
+
+        // Pembagi variabel: angin silang (kt) ÷ 10, pergerakan per jam ÷ 10.
+        'pembagi_angin_kt' => 10,
+        'pembagi_traffic' => 10,
+
+        // Jam aktif burung (WIB), batas akhir tidak termasuk: 05.00–08.00 dan 16.00–18.00.
+        'jam_aktif' => [[5, 8], [16, 18]],
+
+        // Traffic slot = rata-rata jam yang sama dalam `traffic_minggu` minggu terakhir yang ada datanya.
+        'traffic_minggu' => 4,
+
+        // Snapshot cuaca dipakai bila umurnya ≤ batas ini; selain itu prakiraan per jam Open-Meteo.
+        'umur_snapshot_cuaca_menit' => 60,
+
+        // Kategori (§7.3): < sedang = Rendah, sedang–tinggi = Sedang, > tinggi = Tinggi.
+        'ambang' => [
+            'sedang' => 0.10,
+            'tinggi' => 0.25,
+        ],
+    ],
+
     'cuaca' => [
         'url' => 'https://api.open-meteo.com/v1/forecast',
     ],

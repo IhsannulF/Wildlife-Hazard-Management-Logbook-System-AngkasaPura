@@ -463,6 +463,21 @@
               <span>Grid Terpilih: <strong id="gridPillText" class="text-slate-800 font-semibold">{{ old('satwa.0.lokasi.0.grid') ? ('Grid ' . old('satwa.0.lokasi.0.grid')) : '-' }}</strong></span>
             </div>
           </div>
+
+          <!-- 5. Titik Pengamatan P1–P9 (otomatis dari grid terdekat, bisa dikoreksi) -->
+          <div>
+            <label for="selectTitikPengamatan" class="block text-xs font-bold text-slate-700 mb-2">Titik Pengamatan</label>
+            <select name="titik_pengamatan_id" id="selectTitikPengamatan" onchange="this.dataset.manual = this.value ? '1' : ''" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition-all" @if(old('titik_pengamatan_id')) data-manual="1" @endif>
+              <option value="">Otomatis dari grid</option>
+              @foreach($titik_pengamatan_opt as $titik)
+                <option value="{{ $titik->id }}" @selected((string) old('titik_pengamatan_id') === (string) $titik->id)>{{ $titik->kode }} — {{ $titik->nama }} (Grid {{ $titik->grid }})</option>
+              @endforeach
+            </select>
+            @error('titik_pengamatan_id')
+              <p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p>
+            @enderror
+            <p class="text-[11px] text-slate-500 mt-1">Terisi otomatis dari titik terdekat grid temuan; ubah bila Anda mengamati dari titik lain.</p>
+          </div>
         </div>
       </div>
 
@@ -1429,9 +1444,35 @@
     inp.value = nextVal;
   }
 
+  // ── Titik Pengamatan P1–P9: pilih otomatis titik yang mencakup grid, atau yang pusatnya terdekat ──
+  const TITIK_PENGAMATAN = {{ Js::from($titik_pengamatan_opt->map->only(['id', 'grid', 'cakupan_grid', 'urutan'])->values()) }};
+
+  function gridToCell(code) {
+    const m = (code || '').replace(/[-_ =]/g, '').toUpperCase().match(/^([A-L])0*(\d{1,2})$/);
+    if (!m || +m[2] < 1 || +m[2] > 29) return null;
+    return { grid: `${m[1]}-${+m[2]}`, row: m[1].charCodeAt(0) - 65, col: +m[2] - 1 };
+  }
+
+  function nearestTitikPengamatan(gridCode) {
+    const cell = gridToCell(gridCode);
+    if (!cell || TITIK_PENGAMATAN.length === 0) return null;
+    const covering = TITIK_PENGAMATAN.filter(t => (t.cakupan_grid || []).includes(cell.grid));
+    const distance = t => { const c = gridToCell(t.grid); return c ? Math.hypot(c.row - cell.row, c.col - cell.col) : Infinity; };
+    return [...(covering.length ? covering : TITIK_PENGAMATAN)]
+      .sort((a, b) => (distance(a) - distance(b)) || (a.urutan - b.urutan))[0];
+  }
+
+  function autoSelectTitikPengamatan(gridCode) {
+    const select = document.getElementById('selectTitikPengamatan');
+    if (!select || select.dataset.manual === '1') return;
+    const titik = nearestTitikPengamatan(gridCode);
+    select.value = titik ? String(titik.id) : '';
+  }
+
   // ── Bagian 2: Input Kolom Teks Grid & Sinkronisasi Peta ──
   function onGridTextInput(gridCode) {
     const val = (gridCode || '').trim().toUpperCase();
+    autoSelectTitikPengamatan(val);
     const txt = document.getElementById('gridPillText');
     if (txt) txt.textContent = val ? `Grid ${val}` : '-';
 
@@ -1451,6 +1492,7 @@
     if (inp) {
       inp.value = gridCode;
     }
+    autoSelectTitikPengamatan(gridCode);
     const fullText = `Grid ${gridCode}` + (zoneName ? ` — ${zoneName}` : '');
     const txt = document.getElementById('gridPillText');
     if (txt) {

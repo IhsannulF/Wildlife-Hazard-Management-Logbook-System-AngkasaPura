@@ -20,3 +20,9 @@ Schedule::command('weather:snapshot')
     ->everyFifteenMinutes()
     ->withoutOverlapping(10)
     ->onOneServer();
+
+// PRD v2.1 FR-2.3: peluang bird strike per grid per slot dihitung ulang tiap 15 menit, setelah snapshot cuaca
+Schedule::command('birdstrike:hitung-peluang')
+    ->cron('1,16,31,46 * * * *')
+    ->withoutOverlapping(10)
+    ->onOneServer();

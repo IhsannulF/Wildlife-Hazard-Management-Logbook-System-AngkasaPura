@@ -142,7 +142,7 @@ class VerifikasiBATest extends TestCase
             '/admin/verifikasi/patroli' => 'Log Sesi Patroli Sisi Udara',
             '/admin/verifikasi/detail-temuan' => 'Detail Temuan Individu Satwa Liar',
             '/admin/verifikasi/backup-temuan' => 'Back Up Detail Temuan Satwa Liar',
-            '/admin/verifikasi/master-titik' => 'Master Titik &amp; Zona Pengamatan Sisi Udara (Juanda)',
+            '/admin/verifikasi/master-titik' => 'Master Titik Pengamatan P1–P9 (Juanda)',
             '/admin/verifikasi/master-preview' => 'Master Preview Galeri Visual Dokumentasi Satwa',
         ];
 

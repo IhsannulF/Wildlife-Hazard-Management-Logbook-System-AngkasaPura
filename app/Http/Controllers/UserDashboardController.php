@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Laporan;
 use App\Models\MasterAlatDispersal;
 use App\Models\TindakanPengusiran;
+use App\Services\Risk\BirdstrikeProbabilityService;
+use App\Services\Risk\ObservationPointService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class UserDashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, ObservationPointService $observationPoints, BirdstrikeProbabilityService $probability)
     {
         $user = Auth::user();
         $search = trim($request->query('search', ''));
@@ -75,7 +77,25 @@ class UserDashboardController extends Controller
             ->limit(5)
             ->get();
 
+        // F3: urutan kunjungan titik P1–P9 dari temuan burung beberapa hari terakhir.
+        $kunjungiHariIni = $observationPoints->visitToday();
+
+        // F2: grid dengan peluang bird strike tertinggi pada slot sekarang dari perhitungan tersimpan terakhir.
+        $peluangTerakhir = $probability->latest();
+        $peluangSekarang = $peluangTerakhir === null ? null : [
+            'slot_mulai' => $peluangTerakhir['slot'][0],
+            'dihitung_pada' => $peluangTerakhir['dihitung_pada'],
+            'grid' => collect($peluangTerakhir['baris'])
+                ->where('slot_mulai', $peluangTerakhir['slot'][0])
+                ->sortByDesc('peluang')
+                ->take(5)
+                ->values()
+                ->all(),
+        ];
+
         return view('user.dashboard', compact(
+            'kunjungiHariIni',
+            'peluangSekarang',
             'alatDispersal',
             'pengusiranTerakhir',
             'user',

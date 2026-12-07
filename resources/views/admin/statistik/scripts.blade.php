@@ -358,32 +358,18 @@
     }
   }
 
-  // Switcher Tab untuk Top 5 Hotspot vs Top 5 Burung Terbanyak
+  // Switcher tab peringkat: Top 10 Hotspot, 5 Coldspot, Burung Terbanyak
   function switchRankingTab(tabName) {
-    const tabHotspot = document.getElementById('tabContentHotspot');
-    const tabBurung = document.getElementById('tabContentBurung');
-    const btnHotspot = document.getElementById('btnTabHotspot');
-    const btnBurung = document.getElementById('btnTabBurung');
+    const activeClass = 'text-[11px] px-2.5 py-1 rounded-md bg-injourney-teal text-white font-bold transition-all cursor-pointer shadow-2xs flex items-center gap-1';
+    const idleClass = 'text-[11px] px-2.5 py-1 rounded-md text-secondary hover:text-slate-navy font-semibold transition-all cursor-pointer flex items-center gap-1';
+    const tabs = { hotspot: ['tabContentHotspot', 'btnTabHotspot'], coldspot: ['tabContentColdspot', 'btnTabColdspot'], burung: ['tabContentBurung', 'btnTabBurung'] };
 
-    if (tabName === 'burung') {
-      if (tabHotspot) tabHotspot.classList.add('hidden');
-      if (tabBurung) tabBurung.classList.remove('hidden');
-      if (btnBurung) {
-        btnBurung.className = 'text-[11px] px-2.5 py-1 rounded-md bg-injourney-teal text-white font-bold transition-all cursor-pointer shadow-2xs flex items-center gap-1';
-      }
-      if (btnHotspot) {
-        btnHotspot.className = 'text-[11px] px-2.5 py-1 rounded-md text-secondary hover:text-slate-navy font-semibold transition-all cursor-pointer';
-      }
-    } else {
-      if (tabBurung) tabBurung.classList.add('hidden');
-      if (tabHotspot) tabHotspot.classList.remove('hidden');
-      if (btnHotspot) {
-        btnHotspot.className = 'text-[11px] px-2.5 py-1 rounded-md bg-injourney-teal text-white font-bold transition-all cursor-pointer shadow-2xs';
-      }
-      if (btnBurung) {
-        btnBurung.className = 'text-[11px] px-2.5 py-1 rounded-md text-secondary hover:text-slate-navy font-semibold transition-all cursor-pointer flex items-center gap-1';
-      }
-    }
+    Object.entries(tabs).forEach(([name, [contentId, buttonId]]) => {
+      const content = document.getElementById(contentId);
+      const button = document.getElementById(buttonId);
+      if (content) content.classList.toggle('hidden', name !== tabName);
+      if (button) button.className = name === tabName ? activeClass : idleClass;
+    });
   }
 
   let currentAuditPage = 1;
