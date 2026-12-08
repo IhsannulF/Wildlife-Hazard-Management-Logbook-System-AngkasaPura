@@ -143,33 +143,8 @@
           </div>
         </div>
 
-        <!-- Runway Spatial Mini Schematic -->
-        <div class="p-4 rounded-xl bg-slate-900 text-white space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-injourney-teal text-sm">grid_view</span>
-              <span class="font-label-md text-label-md uppercase tracking-wider font-semibold text-slate-300">Sketsa Gridmap Runway 10/28</span>
-            </div>
-            <span class="text-xs text-slate-400">Target Sel Aktif: <strong class="text-warning-rose font-code-coordinate" id="schematicGridTarget">K-10 (Bahu Landasan)</strong></span>
-          </div>
-
-          <!-- Mini Grid Visual Representation (Interactive Cells K-01 to K-12) -->
-          <div class="grid grid-cols-12 gap-1 text-center font-code-coordinate text-[11px] pt-1" id="miniGridContainer">
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-01">K-01</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-02">K-02</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-03">K-03</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-04">K-04</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-05">K-05</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-06">K-06</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-07">K-07</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-08">K-08</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-09">K-09</div>
-            <div class="py-2 bg-warning-rose text-white rounded font-bold shadow-lg ring-2 ring-white/50 animate-pulse grid-cell" data-grid="K-10">K-10 ★</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-11">K-11</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-12">K-12</div>
-          </div>
-          <p class="text-[11px] text-slate-400 italic">Landasan pacu utama operasional. Zona bahu rumput dan strip perimeter berjarak aman.</p>
-        </div>
+        {{-- Sketsa gridmap A-L x 1-29 sesuai grid temuan berita acara --}}
+        @include('partials.gridmap-sketch')
       </div>
 
       <!-- PAGE 2: SPECIES DOCUMENTATION, DISPERSAL ACTION & DIGITAL WET SIGNATURE -->

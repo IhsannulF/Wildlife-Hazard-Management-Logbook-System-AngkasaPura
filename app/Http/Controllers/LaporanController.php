@@ -742,7 +742,7 @@ class LaporanController extends Controller
             'detailSatwa.fotoLaporan',
             'fotoLaporan',
             'tanggapan' => function ($q) {
-                $q->with('user')->orderBy('id', 'asc');
+                $q->with('user')->reorder()->oldest()->orderBy('id');
             },
         ]);
 

@@ -35,6 +35,7 @@
       btn1.className = inactiveClass;
       btn2.className = inactiveClass;
       if (btn3) btn3.className = activeClass;
+      scrollAdminThreadToLatest();
     }
   }
 
@@ -135,10 +136,8 @@
 
         document.getElementById('modalLocation').innerText = (data.area_inspeksi || '-') + ' [' + gridStr + ']';
         document.getElementById('modalGridText').innerText = 'GRID ' + gridStr;
-        document.getElementById('schematicGridTarget').innerText = gridStr + ' (' + (data.area_inspeksi || '-') + ')';
-
-        // Update mini grid schematic highlight
-        updateMiniGridSchematic(gridStr);
+        // Sorot semua grid temuan (grid laporan + grid tiap jenis satwa) pada sketsa gridmap
+        renderGridmapSketch([data.grid_lokasi, ...(data.satwa || []).map(s => s.grid)], data.area_inspeksi || '-');
 
         // Update Status Badge
         const badge = document.getElementById('modalStatusBadge');
@@ -209,21 +208,6 @@
         console.error(err);
         showToast('Gagal memuat rincian laporan.', 'error');
       });
-  }
-
-  function updateMiniGridSchematic(gridStr) {
-    const cells = document.querySelectorAll('.grid-cell');
-    const cleanGrid = gridStr.trim().toUpperCase();
-    cells.forEach(cell => {
-      const cellGrid = cell.getAttribute('data-grid');
-      if (cellGrid === cleanGrid) {
-        cell.className = 'py-2 bg-warning-rose text-white rounded font-bold shadow-lg ring-2 ring-white/50 animate-pulse grid-cell';
-        cell.innerText = cellGrid + ' ★';
-      } else {
-        cell.className = 'py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell';
-        cell.innerText = cellGrid;
-      }
-    });
   }
 
   function closeReportModal() {
@@ -573,45 +557,54 @@
       return;
     }
 
+    // Gaya aplikasi chat: urut lama → baru, pesan Safety Unit di kanan, pelapor lapangan di kiri.
     threadList.forEach(t => {
-      const card = document.createElement('div');
       const isAdmin = t.is_admin;
       const kategori = t.kategori_tanggapan || 'instruksi';
+      const kategoriBadges = {
+        penutupan: '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Penutupan Laporan</span>',
+        evaluasi: '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-100 text-blue-800 border border-blue-200">Evaluasi Tindakan</span>',
+        klarifikasi: '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-100 text-purple-800 border border-purple-200">Klarifikasi Lapangan</span>',
+        instruksi: '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-200">Instruksi Lanjutan</span>',
+      };
+      const kategoriBadge = kategoriBadges[kategori] || kategoriBadges.instruksi;
 
-      let kategoriBadge = '';
-      if (kategori === 'penutupan') {
-        kategoriBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Penutupan Laporan</span>';
-      } else if (kategori === 'evaluasi') {
-        kategoriBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">Evaluasi Tindakan</span>';
-      } else if (kategori === 'klarifikasi') {
-        kategoriBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">Klarifikasi Lapangan</span>';
-      } else {
-        kategoriBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">Instruksi Lanjutan</span>';
-      }
-
-      card.className = `p-3.5 rounded-xl border ${isAdmin ? 'bg-white border-border-subtle shadow-xs' : 'bg-cyan-50/60 border-cyan-100'} space-y-2`;
-      card.innerHTML = `
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2">
-            <div class="w-6 h-6 rounded-full ${isAdmin ? 'bg-injourney-teal text-white' : 'bg-slate-200 text-slate-700'} text-[10px] font-bold flex items-center justify-center shrink-0">
-              ${isAdmin ? 'SM' : 'FL'}
-            </div>
-            <div>
-              <span class="font-bold text-xs text-on-surface">${t.author_name}</span>
-              <span class="text-[10px] text-secondary">(${t.author_role})</span>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            ${kategoriBadge}
-            <span class="text-[10px] text-secondary font-mono">${t.created_at_human || t.created_at || '-'}</span>
-          </div>
+      const row = document.createElement('div');
+      row.className = `flex items-end gap-2 ${isAdmin ? 'flex-row-reverse' : ''}`;
+      row.innerHTML = `
+        <div class="w-7 h-7 rounded-full ${isAdmin ? 'bg-injourney-teal text-white' : 'bg-slate-200 text-slate-700'} text-[10px] font-bold flex items-center justify-center shrink-0">
+          ${isAdmin ? 'SM' : 'FL'}
         </div>
-        <p class="text-xs text-on-surface leading-relaxed whitespace-pre-line pl-8">${t.isi}</p>
+        <div class="max-w-[78%] flex flex-col ${isAdmin ? 'items-end' : 'items-start'} gap-1">
+          <div class="flex items-center gap-1.5 flex-wrap ${isAdmin ? 'justify-end' : ''}">
+            <span class="font-bold text-[11px] text-on-surface">${escapeThreadHtml(t.author_name)}</span>
+            <span class="text-[10px] text-secondary">(${escapeThreadHtml(t.author_role)})</span>
+            ${kategoriBadge}
+          </div>
+          <div class="px-3.5 py-2.5 shadow-xs ${isAdmin
+            ? 'bg-injourney-teal text-white rounded-2xl rounded-br-sm'
+            : 'bg-white text-on-surface border border-border-subtle rounded-2xl rounded-bl-sm'}">
+            <p class="text-xs leading-relaxed whitespace-pre-line break-words">${escapeThreadHtml(t.isi)}</p>
+          </div>
+          <span class="text-[10px] text-secondary font-mono">${escapeThreadHtml(t.created_at_human || t.created_at || '-')}</span>
+        </div>
       `;
-      container.appendChild(card);
+      container.appendChild(row);
     });
 
-    container.scrollTop = container.scrollHeight;
+    scrollAdminThreadToLatest();
+  }
+
+  // Gulir thread ke pesan terbaru (bawah), seperti aplikasi chat.
+  function scrollAdminThreadToLatest() {
+    const container = document.getElementById('adminThreadContainer');
+    if (container) container.scrollTop = container.scrollHeight;
+  }
+
+  function escapeThreadHtml(value) {
+    const div = document.createElement('div');
+    div.textContent = value == null ? '' : String(value);
+    return div.innerHTML;
   }
 
   // Kirim Tanggapan / Instruksi Dinas dari Admin via AJAX

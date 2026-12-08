@@ -198,7 +198,7 @@
 
         <!-- Filter Controls -->
         <form method="GET" action="{{ route('admin.ai.prediksi.index') }}" class="flex flex-wrap items-center gap-2">
-          <select name="level" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200/90 focus:outline-none focus:border-[#00A9C1] bg-slate-50/80 text-slate-700">
+          <select name="level" class="pl-2.5 pr-8 py-1.5 text-xs font-medium rounded-lg border border-slate-200/90 focus:outline-none focus:border-[#00A9C1] bg-slate-50/80 text-slate-700">
             <option value="">Semua Level Bahaya</option>
             <option value="rendah" {{ request('level') == 'rendah' ? 'selected' : '' }}>Rendah</option>
             <option value="sedang" {{ request('level') == 'sedang' ? 'selected' : '' }}>Sedang</option>
@@ -206,7 +206,7 @@
             <option value="kritis" {{ request('level') == 'kritis' ? 'selected' : '' }}>Kritis</option>
           </select>
 
-          <select name="status" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200/90 focus:outline-none focus:border-[#00A9C1] bg-slate-50/80 text-slate-700">
+          <select name="status" class="pl-2.5 pr-8 py-1.5 text-xs font-medium rounded-lg border border-slate-200/90 focus:outline-none focus:border-[#00A9C1] bg-slate-50/80 text-slate-700">
             <option value="">Semua Eksekusi</option>
             <option value="sukses" {{ request('status') == 'sukses' ? 'selected' : '' }}>Sukses</option>
             <option value="gagal" {{ request('status') == 'gagal' ? 'selected' : '' }}>Gagal</option>

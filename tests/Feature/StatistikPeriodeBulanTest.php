@@ -58,6 +58,20 @@ class StatistikPeriodeBulanTest extends TestCase
         $response->assertSee(route('admin.statistik', ['time_filter' => 'custom', 'dari' => '2019-03', 'sampai' => '2019-04', 'kategori' => 'burung', 'zona' => 'all']));
     }
 
+    public function test_baris_grid_menuju_berita_acara_grid_itu_pada_periode_yang_sama(): void
+    {
+        $this->createObservation('2019-03-10', 'G-10', 6);
+
+        $response = $this->actingAs(User::factory()->admin()->create())->get(route('admin.statistik', [
+            'time_filter' => 'custom',
+            'dari' => '2019-03',
+            'sampai' => '2019-03',
+        ]));
+
+        $response->assertSee(route('admin.verifikasi', ['search' => 'G-10', 'start_date' => '2019-03-01', 'end_date' => '2019-03-31']));
+        $response->assertSee('1 Temuan');
+    }
+
     public function test_format_bulan_tidak_valid_ditolak(): void
     {
         $response = $this->actingAs(User::factory()->admin()->create())->get(route('admin.statistik', [

@@ -119,10 +119,8 @@
 
         document.getElementById('modalLocation').innerText = (data.area_inspeksi || '-') + ' [' + gridStr + ']';
         document.getElementById('modalGridText').innerText = 'GRID ' + gridStr;
-        document.getElementById('schematicGridTarget').innerText = gridStr + ' (' + (data.area_inspeksi || '-') + ')';
-
-        // Update mini grid schematic highlight
-        updateMiniGridSchematic(gridStr);
+        // Sorot semua grid temuan (grid laporan + grid tiap jenis satwa) pada sketsa gridmap
+        renderGridmapSketch([data.grid_lokasi, ...(data.satwa || []).map(s => s.grid)], data.area_inspeksi || '-');
 
         // Update Status Badge
         const badge = document.getElementById('modalStatusBadge');
@@ -169,21 +167,6 @@
         console.error(err);
         showToast('Gagal memuat rincian laporan.', 'error');
       });
-  }
-
-  function updateMiniGridSchematic(gridStr) {
-    const cells = document.querySelectorAll('.grid-cell');
-    const cleanGrid = gridStr.trim().toUpperCase();
-    cells.forEach(cell => {
-      const cellGrid = cell.getAttribute('data-grid');
-      if (cellGrid === cleanGrid) {
-        cell.className = 'py-2 bg-warning-rose text-white rounded font-bold shadow-lg ring-2 ring-white/50 animate-pulse grid-cell';
-        cell.innerText = cellGrid + ' ★';
-      } else {
-        cell.className = 'py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell';
-        cell.innerText = cellGrid;
-      }
-    });
   }
 
   function closeReportModal() {

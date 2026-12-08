@@ -3,14 +3,14 @@
   <div class="bg-card-bg w-full max-w-5xl rounded-2xl border border-border-subtle shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
     
     <!-- Modal Header -->
-    <div class="px-6 py-4 bg-surface-container-lowest border-b border-border-subtle flex items-center justify-between">
-      <div class="flex items-center gap-3">
+    <div class="px-6 py-4 bg-surface-container-lowest border-b border-border-subtle flex items-start justify-between gap-4">
+      <div class="flex items-start gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-injourney-teal">
           <span class="material-symbols-outlined text-xl">assignment</span>
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface" id="modalReportId">WHM-2026-0001</h2>
+          <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface break-all" id="modalReportId">WHM-2026-0001</h2>
+          <div class="flex flex-wrap items-center gap-2 my-1 [&>span]:whitespace-nowrap [&>span]:shrink-0">
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200" id="modalStatusBadge">
               <span class="w-2 h-2 rounded-full bg-alert-amber"></span> Belum Ditangani
             </span>
@@ -20,9 +20,9 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <!-- Page Switcher Tabs -->
-        <div class="flex items-center p-1 bg-surface-container-low rounded-lg border border-border-subtle">
+        <div class="flex items-center p-1 bg-surface-container-low rounded-lg border border-border-subtle [&>button]:whitespace-nowrap">
           <button class="px-3 py-1 rounded text-xs font-label-md font-bold bg-white text-injourney-teal shadow-xs cursor-pointer" id="tabBtnPage1" onclick="switchModalPage(1)" type="button">
             Hal 1: Konteks &amp; Lokasi
           </button>
@@ -148,33 +148,8 @@
           </div>
         </div>
 
-        <!-- Runway Spatial Mini Schematic -->
-        <div class="p-4 rounded-xl bg-slate-900 text-white space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-injourney-teal text-sm">grid_view</span>
-              <span class="font-label-md text-label-md uppercase tracking-wider font-semibold text-slate-300">Sketsa Gridmap Runway 10/28</span>
-            </div>
-            <span class="text-xs text-slate-400">Target Sel Aktif: <strong class="text-warning-rose font-code-coordinate" id="schematicGridTarget">K-10 (Bahu Landasan)</strong></span>
-          </div>
-
-          <!-- Mini Grid Visual Representation (Interactive Cells K-01 to K-12) -->
-          <div class="grid grid-cols-12 gap-1 text-center font-code-coordinate text-[11px] pt-1" id="miniGridContainer">
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-01">K-01</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-02">K-02</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-03">K-03</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-04">K-04</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-05">K-05</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-06">K-06</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-07">K-07</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-08">K-08</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-09">K-09</div>
-            <div class="py-2 bg-warning-rose text-white rounded font-bold shadow-lg ring-2 ring-white/50 animate-pulse grid-cell" data-grid="K-10">K-10 ★</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-11">K-11</div>
-            <div class="py-2 bg-slate-800 rounded border border-slate-700 text-slate-400 grid-cell" data-grid="K-12">K-12</div>
-          </div>
-          <p class="text-[11px] text-slate-400 italic">Landasan pacu utama operasional. Zona bahu rumput dan strip perimeter berjarak aman.</p>
-        </div>
+        {{-- Sketsa gridmap A-L x 1-29 sesuai grid temuan berita acara --}}
+        @include('partials.gridmap-sketch')
       </div>
 
       <!-- PAGE 2: SPECIES DOCUMENTATION, DISPERSAL ACTION & DIGITAL WET SIGNATURE -->

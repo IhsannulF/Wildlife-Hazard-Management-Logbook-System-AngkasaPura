@@ -396,13 +396,13 @@ class MonthlyLogbookBundlePdfTest extends TestCase
 
         $verifPage = $this->actingAs($admin)->get(route('admin.verifikasi'));
         $verifPage->assertOk();
-        $verifPage->assertSee('Buku Log Bulanan (PDF)', false);
+        $verifPage->assertSee('Pusat Ekspor (PDF &amp; Excel)', false);
         $verifPage->assertSee('#monthlyBundleSection', false);
         $verifPage->assertDontSee('<span class="flex-1">Export Excel</span>', false);
 
         $dashboardPage = $this->actingAs($admin)->get(route('admin.dashboard'));
         $dashboardPage->assertOk();
-        $dashboardPage->assertSee('Buku Log Bulanan (PDF)', false);
+        $dashboardPage->assertSee('Pusat Ekspor (PDF &amp; Excel)', false);
         $dashboardPage->assertSee('#monthlyBundleSection', false);
         $dashboardPage->assertDontSee('<span class="flex-1">Export Excel</span>', false);
     }

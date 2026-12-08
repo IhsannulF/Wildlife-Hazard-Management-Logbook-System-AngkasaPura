@@ -263,7 +263,7 @@
     @if($isAdmin)
       <!-- Group: Analisis & Spasial -->
       <div>
-        <div class="px-2 pb-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase select-none">Analisis Spasial &amp; BA</div>
+        <div class="px-2 pb-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase select-none">Analisis Spasial &amp; Data Logbook</div>
         <div class="space-y-1">
           <!-- Peta Sebaran Grid -->
           <a href="{{ route('admin.statistik') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($currentPage === 'statistic' || request()->routeIs('admin.statistik')) ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
@@ -284,9 +284,9 @@
           <!-- Verifikasi Berita Acara (Collapsible Dropdown) -->
           <div class="space-y-1">
             <div class="flex items-center rounded-xl text-xs transition-all {{ $isVerifNav ? 'bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-              <a href="{{ route('admin.verifikasi') }}" class="flex-1 flex items-center gap-2.5 px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] rounded-l-xl {{ $isVerifNav ? 'font-bold' : 'font-medium' }}" title="Verifikasi Berita Acara (BA)">
+              <a href="{{ route('admin.verifikasi') }}" class="flex-1 flex items-center gap-2.5 px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] rounded-l-xl {{ $isVerifNav ? 'font-bold' : 'font-medium' }}" title="Data Logbook &amp; Master (Verifikasi Berita Acara)">
                 <span class="material-symbols-outlined text-lg {{ $isVerifNav ? 'text-[#00A9C1]' : 'text-slate-400' }}">fact_check</span>
-                <span class="flex-1">Verifikasi BA</span>
+                <span class="flex-1">Data Logbook &amp; Master</span>
               </a>
               <button type="button" onclick="toggleVerifikasiDropdown(event)" class="px-2 py-2 text-slate-400 hover:text-[#007fa3] transition-transform cursor-pointer rounded-r-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1]" title="Buka/Tutup Submenu" aria-label="Buka/Tutup Submenu Verifikasi">
                 <span class="material-symbols-outlined text-base transition-transform duration-200 {{ $isVerifNav ? 'rotate-180 text-[#00A9C1]' : '' }}" id="verifChevron">expand_more</span>
@@ -359,9 +359,9 @@
           </a>
 
           <!-- Unduh Buku Log Bulanan (Bundle PDF) & Pusat Export -->
-          <a href="{{ route('admin.export.excel') }}#monthlyBundleSection" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($currentPage === 'export_excel' || request()->routeIs('admin.export.excel*') || request()->routeIs('export.excel*')) ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}" title="Unduh Buku Log Bulanan (PDF) &amp; Export Excel">
+          <a href="{{ route('admin.export.excel') }}#monthlyBundleSection" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($currentPage === 'export_excel' || request()->routeIs('admin.export.excel*') || request()->routeIs('export.excel*')) ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}" title="Pusat Ekspor: Buku Log Bulanan (PDF) &amp; Spreadsheet Excel">
             <span class="material-symbols-outlined text-lg {{ ($currentPage === 'export_excel' || request()->routeIs('admin.export.excel*') || request()->routeIs('export.excel*')) ? 'text-[#00A9C1]' : 'text-slate-400' }}">picture_as_pdf</span>
-            <span class="flex-1">Buku Log Bulanan (PDF)</span>
+            <span class="flex-1">Pusat Ekspor (PDF &amp; Excel)</span>
           </a>
         </div>
       </div>
