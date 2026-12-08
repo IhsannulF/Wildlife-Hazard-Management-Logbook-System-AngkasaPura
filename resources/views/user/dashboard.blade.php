@@ -616,7 +616,7 @@
             <span class="text-[10px] text-slate-400">Komunikasi Resmi Safety Management</span>
           </div>
 
-          <div id="mTanggapanContainer" class="space-y-2.5">
+          <div id="mTanggapanContainer" class="space-y-3 max-h-[360px] overflow-y-auto p-3 rounded-2xl bg-slate-50/70 border border-slate-200/70">
             <!-- Dynamic Injection -->
           </div>
 
@@ -880,23 +880,30 @@
           badgeHtml = '<span class="px-2 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-200">Instruksi Lanjutan</span>';
         }
 
-        const card = document.createElement('div');
-        card.className = `p-3.5 rounded-2xl border ${isAdmin ? 'bg-cyan-50/70 border-cyan-100/90 shadow-2xs' : 'bg-slate-50 border-slate-200'} space-y-1.5`;
-        card.innerHTML = `
-          <div class="flex items-center justify-between text-[11px] gap-2 flex-wrap">
-            <div class="flex items-center gap-1.5 font-bold ${isAdmin ? 'text-[#007fa3]' : 'text-slate-700'}">
-              <span class="material-symbols-outlined text-base">${isAdmin ? 'support_agent' : 'person'}</span>
-              <span>${author} (${role})</span>
-            </div>
-            <div class="flex items-center gap-2">
-              ${badgeHtml}
-              <span class="text-slate-400 text-[10px] font-mono">${tDate}</span>
-            </div>
+        // Gaya aplikasi chat: urut lama → baru, balasan petugas (milik sendiri) di kanan, Safety Unit di kiri.
+        const row = document.createElement('div');
+        row.className = `flex items-end gap-2 ${isAdmin ? '' : 'flex-row-reverse'}`;
+        row.innerHTML = `
+          <div class="w-7 h-7 rounded-full ${isAdmin ? 'bg-[#007fa3] text-white' : 'bg-slate-200 text-slate-700'} flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-sm">${isAdmin ? 'support_agent' : 'person'}</span>
           </div>
-          <p class="text-xs text-slate-700 leading-relaxed font-normal whitespace-pre-line">${t.isi}</p>
+          <div class="max-w-[80%] flex flex-col ${isAdmin ? 'items-start' : 'items-end'} gap-1">
+            <div class="flex items-center gap-1.5 flex-wrap text-[11px] ${isAdmin ? '' : 'justify-end'}">
+              <span class="font-bold ${isAdmin ? 'text-[#007fa3]' : 'text-slate-700'}">${escapeThreadHtml(author)}</span>
+              <span class="text-[10px] text-slate-400">(${escapeThreadHtml(role)})</span>
+              ${badgeHtml}
+            </div>
+            <div class="px-3.5 py-2.5 shadow-2xs ${isAdmin
+              ? 'bg-white text-slate-700 border border-slate-200 rounded-2xl rounded-bl-sm'
+              : 'bg-[#00A9C1] text-white rounded-2xl rounded-br-sm'}">
+              <p class="text-xs leading-relaxed whitespace-pre-line break-words">${escapeThreadHtml(t.isi)}</p>
+            </div>
+            <span class="text-slate-400 text-[10px] font-mono">${escapeThreadHtml(tDate)}</span>
+          </div>
         `;
-        tanggapanBox.appendChild(card);
+        tanggapanBox.appendChild(row);
       });
+      requestAnimationFrame(() => { tanggapanBox.scrollTop = tanggapanBox.scrollHeight; });
     } else {
       tanggapanBox.innerHTML = `
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 text-slate-500 text-xs text-center flex items-center justify-center gap-2">
@@ -905,6 +912,12 @@
         </div>
       `;
     }
+  }
+
+  function escapeThreadHtml(value) {
+    const div = document.createElement('div');
+    div.textContent = value == null ? '' : String(value);
+    return div.innerHTML;
   }
 
   // Kirim Balasan Tanggapan dari Pegawai Lapangan via AJAX

@@ -373,9 +373,28 @@
   }
 
   let currentAuditPage = 1;
-  const AUDIT_PAGE_SIZE = 10;
+  const AUDIT_PAGE_SIZE_OPTIONS = ['10', '20', '50', '100'];
+  const AUDIT_PAGE_SIZE_STORAGE_KEY = 'statistikGridPageSize';
+  let auditPageSize = 10;
+
+  function loadAuditPageSize() {
+    const saved = localStorage.getItem(AUDIT_PAGE_SIZE_STORAGE_KEY);
+    const value = AUDIT_PAGE_SIZE_OPTIONS.includes(saved) ? saved : '10';
+    auditPageSize = parseInt(value, 10);
+    const select = document.getElementById('auditPageSizeSelect');
+    if (select) select.value = value;
+  }
+
+  function changeAuditPageSize(value) {
+    if (!AUDIT_PAGE_SIZE_OPTIONS.includes(value)) return;
+    localStorage.setItem(AUDIT_PAGE_SIZE_STORAGE_KEY, value);
+    loadAuditPageSize();
+    currentAuditPage = 1;
+    renderAuditTablePagination();
+  }
 
   function renderAuditTablePagination() {
+    loadAuditPageSize();
     const searchInput = document.getElementById('gridTableSearch');
     const filterQuery = (searchInput ? searchInput.value : '').toLowerCase().trim();
     const tbody = document.getElementById('tblGridAuditBody');
@@ -396,7 +415,7 @@
     });
 
     const totalMatches = matchedRows.length;
-    const totalPages = Math.max(1, Math.ceil(totalMatches / AUDIT_PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(totalMatches / auditPageSize));
 
     if (currentAuditPage > totalPages) {
       currentAuditPage = totalPages;
@@ -405,8 +424,8 @@
       currentAuditPage = 1;
     }
 
-    const startIdx = (currentAuditPage - 1) * AUDIT_PAGE_SIZE;
-    const endIdx = Math.min(startIdx + AUDIT_PAGE_SIZE, totalMatches);
+    const startIdx = (currentAuditPage - 1) * auditPageSize;
+    const endIdx = Math.min(startIdx + auditPageSize, totalMatches);
 
     // Hide all rows first
     rows.forEach(r => r.style.display = 'none');

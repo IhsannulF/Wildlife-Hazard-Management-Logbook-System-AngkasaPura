@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Laporan;
+use App\Models\Tanggapan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -113,6 +114,36 @@ class VerifikasiBATest extends TestCase
             'id',
             'satwa',
         ]);
+    }
+
+    public function test_laporan_detail_lists_tanggapan_oldest_first_like_a_chat(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $laporan = Laporan::first();
+
+        if (! $admin || ! $laporan) {
+            $this->markTestSkipped('Admin or laporan record not found.');
+        }
+
+        Tanggapan::where('laporan_id', $laporan->id)->delete();
+        $older = Tanggapan::create([
+            'laporan_id' => $laporan->id,
+            'user_id' => $admin->id,
+            'kategori_tanggapan' => 'instruksi',
+            'isi' => 'Pesan lama',
+        ]);
+        $older->forceFill(['created_at' => now()->subHour()])->save();
+        $newer = Tanggapan::create([
+            'laporan_id' => $laporan->id,
+            'user_id' => $admin->id,
+            'kategori_tanggapan' => 'klarifikasi',
+            'isi' => 'Pesan baru',
+        ]);
+
+        $response = $this->actingAs($admin)->getJson("/admin/laporan/{$laporan->id}/detail");
+
+        $response->assertOk();
+        $this->assertSame([$older->id, $newer->id], array_column($response->json('tanggapan'), 'id'));
     }
 
     public function test_admin_can_update_status_via_ajax(): void

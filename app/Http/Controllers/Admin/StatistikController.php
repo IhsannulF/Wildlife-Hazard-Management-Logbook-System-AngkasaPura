@@ -494,6 +494,8 @@ class StatistikController extends Controller
             'periodeDari',
             'periodeSampai',
             'periodeQuery',
+            'periodeFrom',
+            'periodeTo',
             'bulanPertamaData',
             'totalHandledAll'
         ));

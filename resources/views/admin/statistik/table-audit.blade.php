@@ -37,7 +37,14 @@
         </thead>
         <tbody id="tblGridAuditBody" class="divide-y divide-border-subtle text-[11px]">
           @forelse($tableGrids as $gRow)
-            <tr onclick="selectGrid('{{ $gRow['grid'] }}')" class="audit-row hover:bg-surface-container-low/60 transition-colors cursor-pointer group">
+            @php
+              $beritaAcaraUrl = route('admin.verifikasi', array_filter([
+                  'search' => $gRow['grid'],
+                  'start_date' => $periodeFrom?->toDateString(),
+                  'end_date' => $periodeTo?->toDateString(),
+              ]));
+            @endphp
+            <tr data-href="{{ $beritaAcaraUrl }}" onclick="window.location.href = this.dataset.href" title="Buka Berita Acara Grid {{ $gRow['grid'] }}" class="audit-row hover:bg-surface-container-low/60 transition-colors cursor-pointer group">
               <td class="py-2.5 px-2.5 sm:px-3 whitespace-nowrap">
                 <span class="inline-flex items-center justify-center font-code-coordinate font-bold text-rose-600 bg-rose-50 border border-rose-200/90 px-2 py-0.5 rounded text-[11px] tracking-tight whitespace-nowrap shadow-2xs">
                   Grid&nbsp;{{ $gRow['grid'] }}
@@ -53,7 +60,7 @@
                   {{ $gRow['risk_category'] }}
                 </span>
               </td>
-              <td class="py-2.5 px-2.5 sm:px-3 font-code-coordinate font-bold text-slate-navy whitespace-nowrap">{{ $gRow['count'] }} Kejadian</td>
+              <td class="py-2.5 px-2.5 sm:px-3 font-code-coordinate font-bold text-slate-navy whitespace-nowrap">{{ $gRow['count'] }} Temuan</td>
               <td class="py-2.5 px-2.5 sm:px-3 text-secondary leading-snug">{{ $gRow['last_mitigation'] }}</td>
               <td class="py-2.5 px-2.5 sm:px-3 whitespace-nowrap">
                 @if($gRow['status'] === 'Belum Ditangani')
@@ -69,7 +76,7 @@
                 @endif
               </td>
               <td class="py-2.5 px-2.5 sm:px-3 text-right whitespace-nowrap">
-                <a href="{{ route('admin.dashboard', ['search' => $gRow['grid']]) }}" class="inline-flex items-center gap-1 text-injourney-teal hover:text-injourney-dark-teal font-bold hover:underline text-xs">
+                <a href="{{ $beritaAcaraUrl }}" onclick="event.stopPropagation();" class="inline-flex items-center gap-1 text-injourney-teal hover:text-injourney-dark-teal font-bold hover:underline text-xs">
                   <span>Buka Log</span>
                   <span class="material-symbols-outlined text-xs">arrow_forward</span>
                 </a>
@@ -84,10 +91,22 @@
       </table>
     </div>
 
-    <!-- Pagination Controls for Table (10 per page) -->
+    <!-- Pagination Controls for Table (jumlah per halaman dapat diatur) -->
     <div id="tablePaginationBar" class="mt-3.5 pt-3 border-t border-border-subtle flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-      <div class="text-secondary text-[11px]">
-        Menampilkan <span id="auditPageStart" class="font-bold text-slate-navy">1</span> - <span id="auditPageEnd" class="font-bold text-slate-navy">10</span> dari <span id="auditTotalRows" class="font-bold text-slate-navy">{{ count($tableGrids) }}</span> data grid aktif
+      <div class="flex items-center gap-3 flex-wrap justify-center">
+        <div class="text-secondary text-[11px]">
+          Menampilkan <span id="auditPageStart" class="font-bold text-slate-navy">1</span> - <span id="auditPageEnd" class="font-bold text-slate-navy">10</span> dari <span id="auditTotalRows" class="font-bold text-slate-navy">{{ count($tableGrids) }}</span> data grid aktif
+        </div>
+        <label class="flex items-center gap-1.5 text-secondary text-[11px]">
+          <span>Tampilkan</span>
+          <select id="auditPageSizeSelect" onchange="changeAuditPageSize(this.value)" class="py-1 pl-2 pr-6 text-[11px] border border-border-subtle rounded-lg bg-canvas-light text-slate-navy font-semibold focus:outline-none focus:border-injourney-teal cursor-pointer">
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+          <span>per halaman</span>
+        </label>
       </div>
       
       <div class="flex items-center gap-1.5">

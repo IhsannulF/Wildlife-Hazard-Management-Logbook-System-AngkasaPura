@@ -18,7 +18,10 @@
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   @include('partials.tailwind-gradient-fix')
 </head>
-<body class="font-sans min-h-screen flex flex-col items-center justify-center p-4 relative bg-cover bg-center bg-no-out bg-fixed" style="background-image: linear-gradient(180deg, rgba(220,235,245,0.7) 0%, rgba(180,215,235,0.8) 100%), url('{{ asset('images/bg_login.jpeg') }}');">
+@php
+  $loginBackground = 'linear-gradient(180deg, rgba(220,235,245,0.7) 0%, rgba(180,215,235,0.8) 100%), url(' . asset('images/bg_login.jpeg') . ')';
+@endphp
+<body class="font-sans min-h-screen flex flex-col items-center justify-center p-4 relative bg-cover bg-center bg-no-out bg-fixed" style="background-image: {{ $loginBackground }};">
 
   <!-- Logo Area -->
   <div class="mb-6 flex flex-col items-center">
@@ -76,7 +79,7 @@
 
     <div class="mt-6 pt-5 border-t border-slate-200/60 text-center text-xs text-slate-400 leading-relaxed">
       Logbook Bahaya Satwa Liar (Wildlife Hazard Management)<br>
-      <span class="font-semibold text-slate-500">PT Aviasi Pariwisata Indonesia</span>
+      <span class="font-semibold text-slate-500">PT Angkasa Pura Indonesia</span>
     </div>
   </div>
 
