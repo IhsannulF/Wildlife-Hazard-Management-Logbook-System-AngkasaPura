@@ -380,7 +380,7 @@ class BeritaAcaraPdfTest extends TestCase
         $cetakRes->assertSee(route('laporan.pdf', $laporan->id), false);
         $cetakRes->assertSee('Unduh PDF Resmi', false);
 
-        $userDash = $this->actingAs($pegawai)->get(route('user.dashboard'));
+        $userDash = $this->actingAs($pegawai)->get(route('user.berita-acara'));
         $userDash->assertOk();
         $userDash->assertSee(route('laporan.pdf', $laporan->id), false);
         $userDash->assertSee('id="modalDownloadPdfBtn"', false);

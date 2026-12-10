@@ -26,7 +26,7 @@ class TitikPengamatanTest extends TestCase
         $pegawai = User::factory()->create(['role' => 'pegawai']);
 
         $this->actingAs($pegawai)->post(route('laporan.store'), $this->laporanPayload('G-4'))
-            ->assertRedirect(route('user.dashboard'));
+            ->assertRedirect(route('user.berita-acara'));
 
         $this->assertSame('P1', Laporan::where('user_id', $pegawai->id)->sole()->titikPengamatan->kode);
     }

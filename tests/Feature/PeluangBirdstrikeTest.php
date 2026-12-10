@@ -208,7 +208,7 @@ class PeluangBirdstrikeTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => 'pegawai']))
             ->post(route('laporan.store'), $this->laporanPayload())
-            ->assertRedirect(route('user.dashboard'));
+            ->assertRedirect(route('user.berita-acara'));
 
         $this->assertSame(348 * 7, PrediksiRisikoSlot::count());
         $row = PrediksiRisikoSlot::where('slot_mulai', '2026-11-20 06:00:00')->where('grid', 'G-4')->sole();

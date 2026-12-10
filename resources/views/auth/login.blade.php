@@ -21,7 +21,7 @@
 @php
   $loginBackground = 'linear-gradient(180deg, rgba(220,235,245,0.7) 0%, rgba(180,215,235,0.8) 100%), url(' . asset('images/bg_login.jpeg') . ')';
 @endphp
-<body class="font-sans min-h-screen flex flex-col items-center justify-center p-4 relative bg-cover bg-center bg-no-out bg-fixed" style="background-image: {{ $loginBackground }};">
+<body class="font-sans min-h-screen flex flex-col items-center justify-center p-4 relative bg-cover bg-center bg-no-repeat bg-fixed" @style(['background-image: '.$loginBackground])>
 
   <!-- Logo Area -->
   <div class="mb-6 flex flex-col items-center">

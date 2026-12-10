@@ -81,7 +81,7 @@ class TanggapanDanPrioritasRisikoTest extends TestCase
         ];
 
         $response = $this->actingAs($pegawai)->post(route('laporan.store'), $payload);
-        $response->assertRedirect(route('user.dashboard'));
+        $response->assertRedirect(route('user.berita-acara'));
 
         $this->assertDatabaseHas('laporan', [
             'user_id' => $pegawai->id,

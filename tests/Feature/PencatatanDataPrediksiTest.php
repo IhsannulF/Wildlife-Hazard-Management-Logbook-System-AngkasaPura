@@ -53,7 +53,7 @@ class PencatatanDataPrediksiTest extends TestCase
             'pengusiran_hasil' => 'berhasil',
         ]));
 
-        $response->assertRedirect(route('user.dashboard'));
+        $response->assertRedirect(route('user.berita-acara'));
         $laporan = Laporan::where('user_id', $pegawai->id)->sole();
         $this->assertSame('06:15:00', $laporan->jam);
         $this->assertDatabaseHas('detail_satwa', [
