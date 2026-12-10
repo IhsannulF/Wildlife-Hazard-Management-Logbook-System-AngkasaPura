@@ -46,7 +46,6 @@ class UserDashboardTest extends TestCase
             'totalLaporanSaya',
             'menungguValidasi',
             'sudahDitangani',
-            'laporans',
         ]);
         $response->assertSee('Dashboard Logbook Pegawai', false);
         $response->assertSee('Total Laporan Saya', false);
@@ -54,7 +53,25 @@ class UserDashboardTest extends TestCase
         $response->assertSee('Selesai / Terverifikasi', false);
     }
 
-    public function test_user_dashboard_only_shows_reports_belonging_to_logged_in_user(): void
+    public function test_pegawai_can_access_berita_acara_page(): void
+    {
+        $pegawai = $this->getPegawaiUser();
+
+        $response = $this->actingAs($pegawai)->get(route('user.berita-acara'));
+
+        $response->assertOk();
+        $response->assertViewIs('user.berita-acara');
+        $response->assertViewHasAll(['laporans', 'search', 'statusFilter', 'startDate', 'endDate', 'perPage']);
+        $response->assertSee('Berita Acara Saya', false);
+        $response->assertSee('id="detailModal"', false);
+    }
+
+    public function test_guest_is_redirected_from_berita_acara_page(): void
+    {
+        $this->get(route('user.berita-acara'))->assertRedirect('/login');
+    }
+
+    public function test_berita_acara_page_only_shows_reports_belonging_to_logged_in_user(): void
     {
         $userA = $this->getPegawaiUser('amc');
         $userB = $this->getSecondPegawaiUser();
@@ -84,13 +101,13 @@ class UserDashboardTest extends TestCase
         ]);
 
         // Akses sebagai User A
-        $responseA = $this->actingAs($userA)->get(route('user.dashboard'));
+        $responseA = $this->actingAs($userA)->get(route('user.berita-acara'));
         $responseA->assertStatus(200);
         $responseA->assertSee($laporanA->no_laporan, false);
         $responseA->assertDontSee($laporanB->no_laporan, false);
 
         // Akses sebagai User B
-        $responseB = $this->actingAs($userB)->get(route('user.dashboard'));
+        $responseB = $this->actingAs($userB)->get(route('user.berita-acara'));
         $responseB->assertStatus(200);
         $responseB->assertSee($laporanB->no_laporan, false);
         $responseB->assertDontSee($laporanA->no_laporan, false);
@@ -133,7 +150,7 @@ class UserDashboardTest extends TestCase
         $response->assertViewHas('sudahDitangani', $initialSudah + 1);
     }
 
-    public function test_user_dashboard_can_filter_by_status(): void
+    public function test_berita_acara_page_can_filter_by_status(): void
     {
         $user = $this->getPegawaiUser('amc');
 
@@ -158,13 +175,13 @@ class UserDashboardTest extends TestCase
         ]);
 
         // Filter status=belum
-        $responseBelum = $this->actingAs($user)->get(route('user.dashboard', ['status' => 'belum']));
+        $responseBelum = $this->actingAs($user)->get(route('user.berita-acara', ['status' => 'belum']));
         $responseBelum->assertStatus(200);
         $responseBelum->assertSee($lapBelum->no_laporan, false);
         $responseBelum->assertDontSee($lapSudah->no_laporan, false);
 
         // Filter status=sudah
-        $responseSudah = $this->actingAs($user)->get(route('user.dashboard', ['status' => 'sudah']));
+        $responseSudah = $this->actingAs($user)->get(route('user.berita-acara', ['status' => 'sudah']));
         $responseSudah->assertStatus(200);
         $responseSudah->assertSee($lapSudah->no_laporan, false);
         $responseSudah->assertDontSee($lapBelum->no_laporan, false);

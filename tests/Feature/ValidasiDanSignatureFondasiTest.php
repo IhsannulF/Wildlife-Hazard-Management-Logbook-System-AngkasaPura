@@ -303,12 +303,12 @@ class ValidasiDanSignatureFondasiTest extends TestCase
         $this->assertNull($laporan->validator_signature);
     }
 
-    public function test_pegawai_dashboard_and_cetak_view_use_authorized_route_and_standard_no_laporan(): void
+    public function test_pegawai_berita_acara_and_cetak_view_use_authorized_route_and_standard_no_laporan(): void
     {
         $pegawai = $this->createTestUser('pegawai');
         $laporan = $this->createTestLaporan($pegawai);
 
-        $dashboardResponse = $this->actingAs($pegawai)->get(route('user.dashboard'));
+        $dashboardResponse = $this->actingAs($pegawai)->get(route('user.berita-acara'));
 
         $dashboardResponse->assertOk();
         $dashboardResponse->assertSee('printBtn.href = `/laporan/${id}/cetak`', false);

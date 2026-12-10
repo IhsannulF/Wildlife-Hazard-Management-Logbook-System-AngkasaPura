@@ -256,6 +256,12 @@
             <span class="material-symbols-outlined text-lg {{ ($currentPage === 'create' || request()->routeIs('laporan.create')) ? 'text-[#00A9C1]' : 'text-slate-400' }}">edit_note</span>
             <span class="flex-1">Form Input Satwa</span>
           </a>
+
+          <!-- Berita Acara Saya -->
+          <a href="{{ route('user.berita-acara') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ ($currentPage === 'berita-acara' || request()->routeIs('user.berita-acara')) ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}" @if($currentPage === 'berita-acara' || request()->routeIs('user.berita-acara')) aria-current="page" @endif>
+            <span class="material-symbols-outlined text-lg {{ ($currentPage === 'berita-acara' || request()->routeIs('user.berita-acara')) ? 'text-[#00A9C1]' : 'text-slate-400' }}">description</span>
+            <span class="flex-1">Berita Acara Saya</span>
+          </a>
         @endif
       </div>
     </div>

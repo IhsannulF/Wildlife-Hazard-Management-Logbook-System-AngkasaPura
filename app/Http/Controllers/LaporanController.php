@@ -492,7 +492,7 @@ class LaporanController extends Controller
 
         app(BirdstrikeProbabilityService::class)->refreshQuietly();
 
-        return redirect()->route('user.dashboard')->with('sukses', 'Laporan berhasil dikirim dan tersimpan di sistem.');
+        return redirect()->route('user.berita-acara')->with('sukses', 'Laporan berhasil dikirim dan tersimpan di sistem.');
     }
 
     /**

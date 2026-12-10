@@ -65,6 +65,7 @@ Route::middleware(['auth', 'role:pegawai,admin'])->group(function () {
 // Rute Pegawai
 Route::middleware(['auth', 'role:pegawai'])->group(function () {
     Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('user.dashboard');
+    Route::get('/berita-acara', [UserDashboardController::class, 'beritaAcara'])->name('user.berita-acara');
 });
 
 // Rute Admin
