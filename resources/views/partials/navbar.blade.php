@@ -283,6 +283,12 @@
             <span class="flex-1">Mitigasi</span>
           </a>
 
+          <!-- Attractor (PRD v2.1 F8) -->
+          <a href="{{ route('admin.attractor.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ request()->routeIs('admin.attractor.*') ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}" @if(request()->routeIs('admin.attractor.*')) aria-current="page" @endif>
+            <span class="material-symbols-outlined text-lg {{ request()->routeIs('admin.attractor.*') ? 'text-[#00A9C1]' : 'text-slate-400' }}">water_drop</span>
+            <span class="flex-1">Attractor</span>
+          </a>
+
           @php
             $activeSub = $currentSub ?? (
               ($currentPage === 'manajemen' || request()->routeIs('admin.manajemen')) ? 'katalog-satwa' : (

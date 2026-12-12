@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AiPrediksiController as AdminAiPrediksiController;
 use App\Http\Controllers\Admin\AmbangZonasiController;
+use App\Http\Controllers\Admin\AttractorController as AdminAttractorController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FormInspeksiController;
 use App\Http\Controllers\Admin\HistoriBirdstrikeController as AdminHistoriBirdstrikeController;
@@ -76,6 +77,10 @@ Route::get('/storage/uploads/mitigasi/{mitigasi}/{sisi}', [AdminMitigasiControll
     ->whereIn('sisi', ['sebelum', 'sesudah'])
     ->middleware(['auth', 'role:admin'])
     ->name('admin.mitigasi.foto');
+Route::get('/storage/uploads/attractor/{attractor}', [AdminAttractorController::class, 'photo'])
+    ->whereNumber('attractor')
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.attractor.foto');
 
 // Rute Pegawai
 Route::middleware(['auth', 'role:pegawai'])->group(function () {
@@ -106,6 +111,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/mitigasi', [AdminMitigasiController::class, 'store'])->name('mitigasi.store');
     Route::put('/mitigasi/{mitigasi}', [AdminMitigasiController::class, 'update'])->name('mitigasi.update');
     Route::delete('/mitigasi/{mitigasi}', [AdminMitigasiController::class, 'destroy'])->name('mitigasi.destroy');
+
+    // PRD v2.1 F8: Master attractor
+    Route::get('/attractor', [AdminAttractorController::class, 'index'])->name('attractor.index');
+    Route::post('/attractor', [AdminAttractorController::class, 'store'])->name('attractor.store');
+    Route::put('/attractor/{attractor}', [AdminAttractorController::class, 'update'])->name('attractor.update');
+    Route::patch('/attractor/{attractor}/status', [AdminAttractorController::class, 'toggle'])->name('attractor.toggle');
+    Route::delete('/attractor/{attractor}', [AdminAttractorController::class, 'destroy'])->name('attractor.destroy');
     Route::put('/statistik/ambang-zonasi', AmbangZonasiController::class)->name('statistik.ambang-zonasi');
 
     // Pengaturan isian form inspeksi pegawai
