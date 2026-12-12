@@ -19,20 +19,29 @@ return [
         // Heading magnetik RWY 10/28 Juanda; arah sebaliknya (280°) memberi angin silang yang sama.
         'heading_derajat' => (int) env('AIRPORT_RUNWAY_HEADING', 100),
 
-        // Posisi runway pada gridmap yang sudah ada (admin/statistik): kolom 5–25, garis tengah
-        // di batas bawah baris G. Perkiraan dari gridmap, wajib dikalibrasi dengan aerodrome chart.
-        'kolom_awal' => 5,
-        'kolom_akhir' => 25,
-        'baris_garis_tengah' => 'G',
+        'panjang_m' => 3000,
+
+        // Posisi runway pada gambar gridmap, dalam satuan sel dari sudut kiri atas A-1: marka threshold
+        // RWY 10 terbaca di 7,09 (awal kolom 8), RWY 28 di 22,09 (akhir kolom 22), garis tengah di batas G/H.
+        'mulai_kolom' => 7.09,
+        'garis_tengah_baris' => 7.0,
+
+        // Koordinat threshold dari data navigasi publik (07°22'39.54"S 112°46'24.41"E dan 07°22'55.25"S 112°48'00.97"E);
+        // jarak keduanya 3.000 m dan segaris dengan runway OpenStreetMap. Ganti bila nilai AIP resmi berbeda,
+        // lalu jalankan `php artisan grid:sinkron-geometri`.
+        'threshold' => [
+            '10' => ['lat' => -7.3776500, 'lng' => 112.7734472],
+            '28' => ['lat' => -7.3820139, 'lng' => 112.8002694],
+        ],
     ],
 
     /*
-    | Ukuran sel gridmap A–L × 1–29. Pada gambar gridmap runway 3.000 m membentang
-    | 21 kolom (5–25) dan sel berbentuk persegi, jadi 1 sel ≈ 3.000 ÷ 21 ≈ 142,9 m.
+    | Ukuran sel gridmap A–L × 1–29: skala "200 M" tercetak di sel L-29, dan cocok dengan
+    | jarak marka threshold pada gambar (486 piksel = 3.000 m, 1 sel = 32,4 piksel).
     */
     'grid' => [
-        'lebar_sel_m' => 142.9,
-        'tinggi_sel_m' => 142.9,
+        'lebar_sel_m' => 200,
+        'tinggi_sel_m' => 200,
     ],
 
     /*

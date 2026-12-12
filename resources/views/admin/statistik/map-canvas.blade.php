@@ -234,17 +234,17 @@
                   #layerFacilities > text { paint-order: stroke; stroke: #FFFFFF; stroke-width: 2.6px; stroke-linejoin: round; }
                   #layerFacilities > text[fill="#FFFFFF"], #layerFacilities > text[fill="#F8FAFC"] { stroke: #0F172A; }
                 </style>
-                <!-- Runway 10/28 Strip Buffer (G5-G25 & H5-H25: x: 170.8 s/d 852.2, y: 318.5 s/d 384.3) -->
-                <rect x="170.79" y="318.50" width="681.41" height="65.83" fill="rgba(245, 158, 11, 0.16)" stroke="rgba(245, 158, 11, 0.75)" stroke-width="1.3" stroke-dasharray="4,3" rx="2" />
+                <!-- Runway 10/28 Strip Buffer (G8-G22 & H8-H22: x: 271 s/d 757, y: 318.5 s/d 384.3) -->
+                <rect x="271" y="318.50" width="486" height="65.83" fill="rgba(245, 158, 11, 0.16)" stroke="rgba(245, 158, 11, 0.75)" stroke-width="1.3" stroke-dasharray="4,3" rx="2" />
                 
-                <!-- Runway 10/28 Asphalt Surface (3000m x 45m: x: 170.8 s/d 852.2, y: 344 s/d 359) -->
-                <rect x="170.79" y="344.00" width="681.41" height="14.80" fill="rgba(15, 23, 42, 0.35)" stroke="rgba(255, 255, 255, 0.7)" stroke-width="1" rx="1" />
-                <line x1="185" y1="351.42" x2="838" y2="351.42" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="8,6" />
+                <!-- Runway 10/28 Asphalt Surface (3000m x 45m: x: 271 s/d 757, y: 344 s/d 359) -->
+                <rect x="271" y="344.00" width="486" height="14.80" fill="rgba(15, 23, 42, 0.35)" stroke="rgba(255, 255, 255, 0.7)" stroke-width="1" rx="1" />
+                <line x1="285" y1="351.42" x2="743" y2="351.42" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="8,6" />
                 
                 <!-- Runway Threshold Headings & Label -->
-                <text x="175" y="354" font-size="7" font-weight="900" fill="#FFFFFF" font-family="'DM Sans', monospace">◄ RWY 10</text>
-                <text x="822" y="354" font-size="7" font-weight="900" fill="#FFFFFF" font-family="'DM Sans', monospace">RWY 28 ►</text>
-                <text x="511.5" y="339" font-size="7.5" font-weight="800" fill="#F8FAFC" text-anchor="middle" font-family="'DM Sans', monospace" letter-spacing="0.8">RUNWAY ( 3000 M X 45 M )</text>
+                <text x="275" y="354" font-size="7" font-weight="900" fill="#FFFFFF" font-family="'DM Sans', monospace">◄ RWY 10</text>
+                <text x="717" y="354" font-size="7" font-weight="900" fill="#FFFFFF" font-family="'DM Sans', monospace">RWY 28 ►</text>
+                <text x="514" y="339" font-size="7.5" font-weight="800" fill="#F8FAFC" text-anchor="middle" font-family="'DM Sans', monospace" letter-spacing="0.8">RUNWAY ( 3000 M X 45 M )</text>
 
                 <!-- Apron B (Row E, Col 17..22: x: 560.2 s/d 754.9, y: 252.7 s/d 285.6) -->
                 <rect x="560.17" y="252.67" width="194.69" height="32.92" fill="rgba(56, 189, 248, 0.18)" stroke="#38BDF8" stroke-width="1" stroke-dasharray="3,2" rx="2" />
@@ -362,7 +362,7 @@
                   @keyframes dispersalFlow { to { stroke-dashoffset: -18; } }
                   @media (prefers-reduced-motion: reduce) { #layerDispersal .dispersal-flow { animation: none; } }
                 </style>
-                @php $dispersalPath = 'M170.79,324 H852.2 C872,324 878,378 852.2,378 H170.79 C151,378 145,324 170.79,324 Z'; @endphp
+                @php $dispersalPath = 'M271,324 H757 C777,324 783,378 757,378 H271 C251,378 245,324 271,324 Z'; @endphp
                 <!-- Tepi gelap agar kontras di atas heatmap & foto udara -->
                 <path d="{{ $dispersalPath }}" fill="none" stroke="#0F172A" stroke-width="5" stroke-opacity="0.75" stroke-linejoin="round" />
                 <!-- Garis rute utama -->
@@ -371,13 +371,13 @@
                 <path class="dispersal-flow" d="{{ $dispersalPath }}" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-dasharray="6,12" stroke-linecap="round" />
 
                 <!-- Panah arah: utara ke timur, selatan ke barat -->
-                @foreach([340, 510, 680] as $arrowX)
+                @foreach([360, 450, 600] as $arrowX)
                   <polygon points="{{ $arrowX - 4 }},320 {{ $arrowX + 5 }},324 {{ $arrowX - 4 }},328" fill="#FFFFFF" stroke="#0F172A" stroke-width="0.8" />
                   <polygon points="{{ $arrowX + 4 }},374 {{ $arrowX - 5 }},378 {{ $arrowX + 4 }},382" fill="#FFFFFF" stroke="#0F172A" stroke-width="0.8" />
                 @endforeach
 
                 <!-- Checkpoint patroli dispersal -->
-                @foreach([['CP1', 235.7, 324], ['CP2', 511.5, 324], ['CP3', 754.9, 324], ['CP4', 754.9, 378], ['CP5', 511.5, 378], ['CP6', 235.7, 378]] as [$cpLabel, $cpX, $cpY])
+                @foreach([['CP1', 300, 324], ['CP2', 514, 324], ['CP3', 728, 324], ['CP4', 728, 378], ['CP5', 514, 378], ['CP6', 300, 378]] as [$cpLabel, $cpX, $cpY])
                   <circle cx="{{ $cpX }}" cy="{{ $cpY }}" r="5" fill="#0E7490" stroke="#FFFFFF" stroke-width="1.4" />
                   <rect x="{{ $cpX - 10 }}" y="{{ $cpY < 350 ? $cpY - 17 : $cpY + 7 }}" width="20" height="9" rx="2" fill="#0F172A" fill-opacity="0.85" />
                   <text x="{{ $cpX }}" y="{{ $cpY < 350 ? $cpY - 10.5 : $cpY + 13.5 }}" font-size="6" font-weight="900" fill="#67E8F9" text-anchor="middle" font-family="'DM Sans', monospace">{{ $cpLabel }}</text>
@@ -477,7 +477,7 @@
                     $code = 'G-' . $col;
                     $hasData = isset($gridAgg[$code]) || isset($gridAgg['G' . $col]);
                     $item = $hasData ? ($gridAgg[$code] ?? $gridAgg['G' . $col]) : null;
-                    $isRunway = ($col >= 5 && $col <= 26);
+                    $isRunway = ($col >= 8 && $col <= 22);
                   @endphp
                   @if($hasData)
                     <div onclick="selectGrid('{{ $code }}')" class="h-10 rounded border-2 {{ $item['risk_border'] }} {{ $item['risk_bg'] }} {{ ($item['zonasi_kelas'] ?? null) === 'sangat_tinggi' ? 'grid-cell-pulse' : '' }} hover:border-white transition-all flex flex-col items-center justify-center p-0.5 cursor-pointer relative z-10" title="Grid {{ $code }}: {{ $item['dominant_species'] }} ({{ $item['count'] }} temuan)">
@@ -510,7 +510,7 @@
                     $code = 'H-' . $col;
                     $hasData = isset($gridAgg[$code]) || isset($gridAgg['H' . $col]);
                     $item = $hasData ? ($gridAgg[$code] ?? $gridAgg['H' . $col]) : null;
-                    $isRunway = ($col >= 5 && $col <= 26);
+                    $isRunway = ($col >= 8 && $col <= 22);
                   @endphp
                   @if($hasData)
                     <div onclick="selectGrid('{{ $code }}')" class="h-10 rounded border-2 {{ $item['risk_border'] }} {{ $item['risk_bg'] }} {{ ($item['zonasi_kelas'] ?? null) === 'sangat_tinggi' ? 'grid-cell-pulse' : '' }} hover:border-white transition-all flex flex-col items-center justify-center p-0.5 cursor-pointer relative z-10" title="Grid {{ $code }}: {{ $item['dominant_species'] }} ({{ $item['count'] }} temuan)">

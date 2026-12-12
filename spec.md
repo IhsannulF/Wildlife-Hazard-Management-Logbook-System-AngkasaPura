@@ -368,7 +368,9 @@ flowchart TD
 ---
 
 ### 4.2 Algoritma Bounding-Box Geofencing (GPS to Grid Bandara)
-Untuk mengubah koordinat numerik gawai petugas (`Latitude`, `Longitude`) menjadi kode Grid Bandara (Baris `A-L`, Kolom `1-29`), sistem menggunakan pemetaan batas kotak bujur-lintang:
+> **Diperbarui 13 Desember 2026 (FR-0.8).** Pseudocode di bawah tidak dipakai: kotak batasnya hanya ± 3,3 × 1,1 km, sedangkan gridmap ± 5,8 × 2,4 km (sel 200 m, skala tercetak di L-29) dan diputar mengikuti arah runway (99,3°). Implementasi: `App\Support\AirportGridGeometry::gpsTransform()` memakai koordinat kedua threshold runway di `config/whms_risk.php`; tombol "Lokasi Saya" di form inspeksi memakai koefisien yang sama di perangkat sehingga tetap bekerja offline.
+
+Untuk mengubah koordinat numerik gawai petugas (`Latitude`, `Longitude`) menjadi kode Grid Bandara (Baris `A-L`, Kolom `1-29`), rancangan awal menggunakan pemetaan batas kotak bujur-lintang:
 
 ```javascript
 // Pseudocode Geofencing Matriks Grid Bandara
@@ -789,7 +791,7 @@ Kelas awal: < 10 Rendah, 10–< 20 Sedang, 20–< 30 Tinggi, ≥ 30 Sangat Tingg
 Implementasi:
 * Hanya burung yang dihitung. N̄ = Σ ekor ÷ jumlah catatan burung di grid; W_spesies dirata-rata menurut jumlah ekor.
 * W_spesies memakai kata kunci nama di `config/whms_risk.php` (`zonasi.w_spesies`), bukan kolom `jenis_satwa.ukuran`, karena nama di laporan tidak selalu sama dengan master jenis satwa.
-* `grid_cell` diisi dari geometri gridmap (`App\Support\AirportGridGeometry`: runway kolom 5–25, garis tengah di batas bawah baris G, sel 142,9 × 142,9 m = 3.000 m ÷ 21 kolom pada gambar gridmap; kerucut approach setengah lebar 150 m + divergensi 15%) dengan `terkalibrasi = false` sampai dicocokkan dengan aerodrome chart.
+* `grid_cell` diisi dari geometri gridmap (`App\Support\AirportGridGeometry`: runway kolom 8–22, garis tengah di batas bawah baris G, sel 200 × 200 m sesuai skala tercetak di gridmap; kerucut approach setengah lebar 150 m + divergensi 15%) dengan `terkalibrasi = false` sampai dicocokkan dengan aerodrome chart.
 * W_attractor = 1,0 sampai F8 tersedia.
 * W_jarak menurun mulus (permintaan tim, menggantikan tabel bertingkat PRD §7.1): W = 0,3 + 2,7 × e^(−jarak/400 m); kerucut approach tetap 3,0. Atribut grid dihitung ulang dengan `php artisan grid:sinkron-geometri` (sel `terkalibrasi` dilewati).
 * Heatmap peta mewarnai seluruh 348 sel: aktivitas burung (N̄ × W_spesies) tiap grid disebar ke sel sekitarnya dengan kernel Gauss (σ = 1 sel, radius 2, diambil pengaruh terbesar), dikali W_jarak sel tujuan, lalu diklasifikasi dengan ambang yang sama. Skor per grid di tabel/panel tetap S_grid tanpa penghalusan.
