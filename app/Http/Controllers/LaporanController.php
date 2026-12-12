@@ -14,6 +14,7 @@ use App\Models\TindakanPengusiran;
 use App\Models\TitikPengamatan;
 use App\Models\User;
 use App\Services\IcaoRiskMatrixService;
+use App\Services\ImageUploadService;
 use App\Services\Risk\BirdstrikeProbabilityService;
 use App\Services\Risk\GridRiskService;
 use App\Services\Risk\ObservationPointService;
@@ -24,7 +25,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class LaporanController extends Controller
 {
@@ -40,6 +43,66 @@ class LaporanController extends Controller
         'foto_diambil_at' => ['nullable', 'date'],
         'foto_sumber' => ['nullable', 'in:kamera,galeri'],
     ];
+
+    /**
+     * Batas panjang isian teks bawaan, mengikuti ukuran kolom tabel laporan.
+     *
+     * @var array<string, int>
+     */
+    private const TEXT_LIMITS = [
+        'nama_petugas' => 100,
+        'kondisi_cuaca' => 50,
+        'unit_kerja' => 100,
+        'area_inspeksi' => 100,
+        'ciri_ukuran' => 5000,
+        'kondisi_apron' => 5000,
+        'aktivitas_satwa' => 5000,
+        'tindak_lanjut' => 5000,
+        'detail_pengusiran' => 5000,
+    ];
+
+    /**
+     * Pesan penolakan sinkronisasi offline; ditampilkan langsung ke petugas di notifikasi aplikasi.
+     *
+     * @var array<string, string|array<string, string>>
+     */
+    private const OFFLINE_MESSAGES = [
+        'required' => 'Isian :attribute wajib ada.',
+        'string' => 'Isian :attribute harus berupa teks.',
+        'array' => 'Format isian :attribute tidak valid.',
+        'integer' => 'Isian :attribute harus berupa bilangan bulat.',
+        'numeric' => 'Isian :attribute harus berupa angka.',
+        'date' => 'Isian :attribute bukan tanggal yang valid.',
+        'date_format' => 'Format isian :attribute tidak valid.',
+        'in' => 'Pilihan :attribute tidak valid.',
+        'between' => 'Nilai :attribute di luar rentang yang diizinkan.',
+        'min' => 'Nilai :attribute terlalu kecil.',
+        'max' => [
+            'string' => 'Isian :attribute maksimal :max karakter.',
+            'numeric' => 'Nilai :attribute maksimal :max.',
+            'array' => 'Isian :attribute maksimal :max baris.',
+        ],
+        'starts_with' => 'Format :attribute tidak valid.',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    private const OFFLINE_ATTRIBUTES = [
+        'satwa.*' => 'data satwa',
+        'satwa.*.nama' => 'nama satwa',
+        'satwa.*.nama_latin' => 'nama latin satwa',
+        'satwa.*.sumber_identifikasi' => 'sumber identifikasi satwa',
+        'satwa.*.lokasi' => 'lokasi satwa',
+        'satwa.*.lokasi.*' => 'lokasi satwa',
+        'satwa.*.lokasi.*.jumlah' => 'jumlah satwa',
+        'satwa.*.lokasi.*.grid' => 'grid satwa',
+        'satwa.*.lokasi.*.perilaku' => 'perilaku satwa',
+        'satwa.*.lokasi.*.arah_terbang' => 'arah terbang',
+        'satwa.*.lokasi.*.ketinggian' => 'ketinggian',
+    ];
+
+    public function __construct(private ImageUploadService $imageUpload) {}
 
     /**
      * Metadata lokasi foto dari input form/payload sinkron; kosong bila perangkat tidak memberi lokasi.
@@ -261,6 +324,21 @@ class LaporanController extends Controller
     }
 
     /**
+     * Hubungkan riwayat identifikasi AI milik petugas ke laporannya; riwayat petugas lain diabaikan.
+     */
+    private function linkAiIdentification(Laporan $laporan, User $user, ?int $identificationId): void
+    {
+        if ($identificationId === null) {
+            return;
+        }
+
+        IdentifikasiSatwaAi::query()
+            ->whereKey($identificationId)
+            ->where('user_id', $user->id)
+            ->update(['laporan_id' => $laporan->id]);
+    }
+
+    /**
      * Titik pengamatan laporan (FR-3.2): pilihan petugas bila titik itu aktif, selain itu titik terdekat dari grid laporan.
      */
     /**
@@ -315,66 +393,99 @@ class LaporanController extends Controller
         return $expanded;
     }
 
-    public function store(Request $request)
+    /**
+     * Aturan isian laporan untuk form web dan sinkron offline: jenis data, panjang, dan struktur sama persis.
+     *
+     * Draf offline bisa terkirim berhari-hari setelah dibuat, sehingga aturan yang bergantung pada pengaturan
+     * admin saat ini (isian wajib, alat/titik aktif, pilihan dropdown) tidak menolak laporan lapangan lama.
+     *
+     * @return array<string, mixed>
+     */
+    private function laporanRules(bool $offline = false): array
     {
-        $user = Auth::user();
-
-        // Ambil field aktif dan wajib
-        $requiredFields = FormField::where('aktif', true)->where('wajib', true)->get();
+        $fields = FormField::query()->with('options')->where('aktif', true)->get();
+        $requiredFields = $offline ? [] : $fields->where('wajib', true)->pluck('nama_field')->all();
+        $presence = fn (string $name): string => in_array($name, $requiredFields, true) ? 'required' : 'nullable';
 
         $rules = [
-            'tanggal' => 'required|date',
-            'jam' => ['required', 'date_format:H:i,H:i:s'],
+            'tanggal' => ['required', 'date'],
+            'jam' => [$offline ? 'nullable' : 'required', 'date_format:H:i,H:i:s'],
+            'tanda_tangan' => [$presence('tanda_tangan'), 'string', 'max:700000', 'starts_with:data:image/'],
+            'grid_lokasi' => ['nullable', 'string', 'max:20'],
+            'satwa' => ['nullable', 'array', 'max:50'],
+            'satwa.*' => ['array'],
+            'satwa.*.nama' => ['nullable', 'string', 'max:100'],
+            'satwa.*.nama_latin' => ['nullable', 'string', 'max:150'],
+            'satwa.*.sumber_identifikasi' => ['nullable', Rule::in(['manual', 'ai'])],
+            'satwa.*.lokasi' => ['nullable', 'array', 'max:50'],
+            'satwa.*.lokasi.*' => ['array'],
+            'satwa.*.lokasi.*.jumlah' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'satwa.*.lokasi.*.grid' => ['nullable', 'string', 'max:20'],
             'satwa.*.lokasi.*.perilaku' => ['nullable', Rule::in(array_keys(DetailSatwa::PERILAKU))],
             'satwa.*.lokasi.*.arah_terbang' => ['nullable', Rule::in(array_keys(DetailSatwa::ARAH_TERBANG))],
             'satwa.*.lokasi.*.ketinggian' => ['nullable', Rule::in(array_keys(DetailSatwa::KETINGGIAN))],
-            'pengusiran_alat_id' => ['nullable', 'integer', Rule::exists('master_alat_dispersal', 'id')->where('aktif', true)],
+            'pengusiran_alat_id' => ['nullable', 'integer'],
             'pengusiran_hasil' => ['nullable', Rule::in(array_keys(TindakanPengusiran::HASIL))],
-            'titik_pengamatan_id' => ['nullable', 'integer', Rule::exists('titik_pengamatan', 'id')->where('aktif', true)],
+            'titik_pengamatan_id' => ['nullable', 'integer'],
+            'ai_identifikasi_id' => ['nullable', 'integer'],
             ...self::PHOTO_LOCATION_RULES,
         ];
 
-        foreach ($requiredFields as $rf) {
-            if ($rf->nama_field === 'tanda_tangan') {
-                $rules['tanda_tangan'] = 'required|string';
-            } elseif (! in_array($rf->nama_field, ['grid_lokasi', 'satwa', 'foto_lainnya'])) {
-                $rules[$rf->nama_field] = 'required';
-            }
+        if (! $offline) {
+            $rules['pengusiran_alat_id'][] = Rule::exists('master_alat_dispersal', 'id')->where('aktif', true);
+            $rules['titik_pengamatan_id'][] = Rule::exists('titik_pengamatan', 'id')->where('aktif', true);
+        }
+
+        foreach (self::TEXT_LIMITS as $name => $limit) {
+            $rules[$name] = [$presence($name), 'string', 'max:'.$limit];
         }
 
         // Isian tambahan buatan admin: wajib/opsional + jenis nilai (angka, tanggal, pilihan yang tersedia).
-        $customFields = FormField::query()->with('options')->where('aktif', true)->whereNotIn('nama_field', FormField::STANDARD_FIELDS)->get();
-        foreach ($customFields as $customField) {
-            $rules[$customField->nama_field] = array_values(array_filter([
-                $customField->wajib ? 'required' : 'nullable',
-                match ($customField->tipe) {
-                    'number' => 'numeric',
-                    'date' => 'date',
-                    'dropdown' => $customField->options->isNotEmpty() ? Rule::in($customField->options->pluck('nilai')->all()) : null,
-                    default => 'string',
+        foreach ($fields->whereNotIn('nama_field', FormField::STANDARD_FIELDS) as $customField) {
+            $rules[$customField->nama_field] = [
+                $presence($customField->nama_field),
+                ...match ($customField->tipe) {
+                    'number' => ['numeric'],
+                    'date' => ['date'],
+                    'dropdown' => ! $offline && $customField->options->isNotEmpty()
+                        ? [Rule::in($customField->options->pluck('nilai')->all())]
+                        : ['string', 'max:2000'],
+                    default => ['string', 'max:2000'],
                 },
-                in_array($customField->tipe, ['text', 'textarea'], true) ? 'max:2000' : null,
-            ]));
+            ];
         }
 
-        $validated = $request->validate($rules);
+        return $rules;
+    }
 
-        // Validasi minimal 1 satwa atau 1 foto extra
-        $satwaInput = $request->input('satwa', []);
-        $adaSatwa = false;
-
+    /**
+     * @param  array<int|string, array<string, mixed>>  $satwaInput
+     */
+    private function hasCountedAnimal(array $satwaInput): bool
+    {
         foreach ($satwaInput as $s) {
             foreach ($s['lokasi'] ?? [] as $lok) {
                 if ((int) ($lok['jumlah'] ?? 0) > 0) {
-                    $adaSatwa = true;
-                    break 2;
+                    return true;
                 }
             }
         }
 
+        return false;
+    }
+
+    public function store(Request $request)
+    {
+        $user = Auth::user();
+
+        $request->validate($this->laporanRules());
+        $this->imageUpload->validateRequestFiles($request);
+
+        // Validasi minimal 1 satwa atau 1 foto extra
+        $satwaInput = $request->input('satwa') ?? [];
         $adaFotoExtra = $request->hasFile('foto_lainnya');
 
-        if (! $adaSatwa && ! $adaFotoExtra) {
+        if (! $this->hasCountedAnimal($satwaInput) && ! $adaFotoExtra) {
             return back()->withInput()->with('error', 'Pilih minimal satu satwa atau upload foto satwa tidak terdaftar.');
         }
 
@@ -461,8 +572,8 @@ class LaporanController extends Controller
                     if ($request->hasFile("satwa.{$idx}.foto")) {
                         $file = $request->file("satwa.{$idx}.foto");
                         if ($file->isValid()) {
-                            $filename = 'satwa_'.$laporan->id.'_'.$detail->id.'_'.time().'.'.$file->getClientOriginalExtension();
-                            $file->storeAs('uploads/satwa', $filename, 'public');
+                            $filename = $this->imageUpload->generateFilename($file->getContent(), 'satwa_'.$laporan->id.'_'.$detail->id);
+                            $file->storeAs('uploads/satwa', $filename, FotoLaporan::DISK);
 
                             FotoLaporan::create([
                                 'laporan_id' => $laporan->id,
@@ -485,10 +596,10 @@ class LaporanController extends Controller
                 $extraFiles = [$extraFiles];
             }
 
-            foreach ($extraFiles as $eIdx => $efile) {
+            foreach ($extraFiles as $efile) {
                 if ($efile && $efile->isValid()) {
-                    $extFilename = 'extra_'.$laporan->id.'_'.$eIdx.'_'.time().'.'.$efile->getClientOriginalExtension();
-                    $efile->storeAs('uploads/extra', $extFilename, 'public');
+                    $extFilename = $this->imageUpload->generateFilename($efile->getContent(), 'extra_'.$laporan->id);
+                    $efile->storeAs('uploads/extra', $extFilename, FotoLaporan::DISK);
 
                     FotoLaporan::create([
                         'laporan_id' => $laporan->id,
@@ -508,12 +619,7 @@ class LaporanController extends Controller
             $request->input('pengusiran_hasil')
         );
 
-        if ($request->filled('ai_identifikasi_id')) {
-            IdentifikasiSatwaAi::query()
-                ->where('id', $request->input('ai_identifikasi_id'))
-                ->where('user_id', $user->id)
-                ->update(['laporan_id' => $laporan->id]);
-        }
+        $this->linkAiIdentification($laporan, $user, $request->integer('ai_identifikasi_id') ?: null);
 
         app(BirdstrikeProbabilityService::class)->refreshQuietly();
 
@@ -528,12 +634,21 @@ class LaporanController extends Controller
     {
         $user = Auth::user();
 
-        $offlineSyncId = (string) $request->input('offline_sync_id', '');
-        if (empty($offlineSyncId)) {
+        $offlineSyncId = $request->input('offline_sync_id');
+        if (! is_string($offlineSyncId) || $offlineSyncId === '' || strlen($offlineSyncId) > 64) {
             return response()->json([
                 'success' => false,
                 'message' => 'Parameter offline_sync_id wajib disertakan.',
             ], 422);
+        }
+
+        // Draf hanya boleh dikirim oleh akun pembuatnya; draf lama belum mencatat pemilik
+        $ownerId = $request->input('owner_id');
+        if ($ownerId !== null && (! is_scalar($ownerId) || (string) $ownerId !== (string) $user->id)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Draf ini milik akun lain dan hanya dapat dikirim oleh akun pembuatnya.',
+            ], 409);
         }
 
         // 1. Idempotency check: jika offline_sync_id sudah ada, tolak duplikasi data (TEST-SYNC-01)
@@ -555,10 +670,32 @@ class LaporanController extends Controller
             $payload = $request->all();
         }
         $payload = $this->expandBracketKeys($payload);
+        $payload['tanda_tangan'] = $request->input('signature') ?: ($payload['tanda_tangan'] ?? null);
+        $payload['grid_lokasi'] ??= $payload['lokasi_grid'] ?? null;
+        $payload['satwa'] ??= $request->input('satwa');
+        if (is_string($payload['satwa'])) {
+            $payload['satwa'] = json_decode($payload['satwa'], true) ?? $payload['satwa'];
+        }
 
-        $waktuLokal = now(config('whms_risk.zona_waktu'));
-        $tanggal = $payload['tanggal'] ?? $waktuLokal->format('Y-m-d');
-        $jam = $payload['jam'] ?? $waktuLokal->format('H:i:s');
+        // 2. Periksa semua isian dan foto sebelum laporan dibuat, dengan aturan yang sama seperti form biasa
+        try {
+            Validator::make($payload, $this->laporanRules(offline: true), self::OFFLINE_MESSAGES, self::OFFLINE_ATTRIBUTES)->validate();
+            $this->imageUpload->validateRequestFiles($request);
+            $photos = $this->imageUpload->decodeOfflinePhotos($request->input('photos', []));
+
+            if (! $this->hasCountedAnimal($payload['satwa'] ?? []) && $photos === [] && ! $request->hasFile('foto_lainnya')) {
+                throw ValidationException::withMessages(['satwa' => 'Laporan harus berisi minimal satu satwa atau satu foto.']);
+            }
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => collect($e->errors())->flatten()->first(),
+                'errors' => $e->errors(),
+            ], 422);
+        }
+
+        $tanggal = $payload['tanggal'];
+        $jam = $payload['jam'] ?? now(config('whms_risk.zona_waktu'))->format('H:i:s');
         $namaPetugas = $payload['nama_petugas'] ?? ($user->namalengkap ?: $user->username);
         $kondisiCuaca = $payload['kondisi_cuaca'] ?? '';
         $unitKerja = $payload['unit_kerja'] ?? '';
@@ -568,21 +705,15 @@ class LaporanController extends Controller
         $aktivitasSatwa = $payload['aktivitas_satwa'] ?? '-';
         $tindakLanjut = $payload['tindak_lanjut'] ?? 'Belum ditangani';
         $detailPengusiran = $payload['detail_pengusiran'] ?? '-';
-        $signature = $request->input('signature') ?: ($payload['tanda_tangan'] ?? null);
+        $signature = $payload['tanda_tangan'];
 
         $statusLaporan = (stripos($tindakLanjut, 'telah ditangani') !== false) ? 'sudah' : 'belum';
 
-        $satwaInput = $payload['satwa'] ?? $request->input('satwa', []);
-        if (is_string($satwaInput)) {
-            $decoded = json_decode($satwaInput, true);
-            if (is_array($decoded)) {
-                $satwaInput = $decoded;
-            }
-        }
+        $satwaInput = $payload['satwa'] ?? [];
 
         // Tentukan grid_lokasi utama
-        $firstGrid = $payload['grid_lokasi'] ?? ($payload['lokasi_grid'] ?? '');
-        if (empty($firstGrid) && is_array($satwaInput)) {
+        $firstGrid = $payload['grid_lokasi'] ?? '';
+        if (empty($firstGrid)) {
             foreach ($satwaInput as $s) {
                 foreach ($s['lokasi'] ?? [] as $lok) {
                     if (! empty($lok['grid'])) {
@@ -593,7 +724,7 @@ class LaporanController extends Controller
             }
         }
 
-        $riskAssessment = $this->assessIcaoRisk(is_array($satwaInput) ? $satwaInput : [], $areaInspeksi, $firstGrid);
+        $riskAssessment = $this->assessIcaoRisk($satwaInput, $areaInspeksi, $firstGrid);
 
         $gpsLat = isset($payload['gps_lat']) && $payload['gps_lat'] !== '' ? (float) $payload['gps_lat'] : null;
         $gpsLng = isset($payload['gps_lng']) && $payload['gps_lng'] !== '' ? (float) $payload['gps_lng'] : null;
@@ -644,75 +775,56 @@ class LaporanController extends Controller
 
         // Simpan Detail Satwa
         $createdDetails = [];
-        if (is_array($satwaInput)) {
-            foreach ($satwaInput as $idx => $s) {
-                $namaSatwa = $s['nama'] ?? '';
-                $locations = $s['lokasi'] ?? [];
+        foreach ($satwaInput as $idx => $s) {
+            $namaSatwa = $s['nama'] ?? '';
+            $locations = $s['lokasi'] ?? [];
 
-                foreach ($locations as $lokIdx => $lok) {
-                    $jumlah = (int) ($lok['jumlah'] ?? 0);
-                    if ($jumlah > 0) {
-                        $grid = strtoupper($lok['grid'] ?? '');
+            foreach ($locations as $lokIdx => $lok) {
+                $jumlah = (int) ($lok['jumlah'] ?? 0);
+                if ($jumlah > 0) {
+                    $grid = strtoupper($lok['grid'] ?? '');
 
-                        $detail = DetailSatwa::create([
-                            'laporan_id' => $laporan->id,
-                            'nama_satwa' => $namaSatwa,
-                            'jumlah' => $jumlah,
-                            'grid' => $grid,
-                            ...$this->flockBehaviorAttributes($lok),
-                        ]);
+                    $detail = DetailSatwa::create([
+                        'laporan_id' => $laporan->id,
+                        'nama_satwa' => $namaSatwa,
+                        'nama_latin' => $s['nama_latin'] ?? null,
+                        'jumlah' => $jumlah,
+                        'grid' => $grid,
+                        'sumber_identifikasi' => $s['sumber_identifikasi'] ?? 'manual',
+                        ...$this->flockBehaviorAttributes($lok),
+                    ]);
 
-                        $createdDetails[$idx] = $detail;
-                    }
+                    $createdDetails[$idx] = $detail;
                 }
             }
         }
 
         // Simpan Foto dari payload JSON (Base64)
-        $photos = $request->input('photos', []);
-        if (is_array($photos)) {
-            foreach ($photos as $pIdx => $p) {
-                $dataStr = $p['data'] ?? '';
-                $fieldName = $p['field_name'] ?? '';
-                $rawExt = pathinfo($p['name'] ?? 'photo.jpg', PATHINFO_EXTENSION) ?: 'jpg';
+        foreach ($photos as $photo) {
+            $detailId = null;
+            $tipe = 'extra';
+            $subFolder = 'extra';
 
-                if (empty($dataStr)) {
-                    continue;
+            if (preg_match('/satwa\[(\d+)\]/', $photo['field_name'], $matches)) {
+                $satwaIdx = (int) $matches[1];
+                if (isset($createdDetails[$satwaIdx])) {
+                    $detailId = $createdDetails[$satwaIdx]->id;
+                    $tipe = 'satwa';
+                    $subFolder = 'satwa';
                 }
-
-                if (str_contains($dataStr, ';base64,')) {
-                    [, $dataStr] = explode(';base64,', $dataStr);
-                }
-                $binary = base64_decode($dataStr);
-                if ($binary === false) {
-                    continue;
-                }
-
-                $detailId = null;
-                $tipe = 'extra';
-                $subFolder = 'extra';
-
-                if (preg_match('/satwa\[(\d+)\]/', $fieldName, $matches)) {
-                    $satwaIdx = (int) $matches[1];
-                    if (isset($createdDetails[$satwaIdx])) {
-                        $detailId = $createdDetails[$satwaIdx]->id;
-                        $tipe = 'satwa';
-                        $subFolder = 'satwa';
-                    }
-                }
-
-                $filename = 'offline_'.$laporan->id.'_'.$pIdx.'_'.time().'.'.$rawExt;
-                Storage::disk('public')->put('uploads/'.$subFolder.'/'.$filename, $binary);
-
-                FotoLaporan::create([
-                    'laporan_id' => $laporan->id,
-                    'detail_satwa_id' => $detailId,
-                    'nama_file' => $filename,
-                    'tipe' => $tipe,
-                    'foto_path' => 'uploads/'.$subFolder.'/'.$filename,
-                    ...$this->photoLocationAttributes($payload),
-                ]);
             }
+
+            $filename = $this->imageUpload->generateFilename($photo['binary'], 'offline_'.$laporan->id);
+            Storage::disk(FotoLaporan::DISK)->put('uploads/'.$subFolder.'/'.$filename, $photo['binary']);
+
+            FotoLaporan::create([
+                'laporan_id' => $laporan->id,
+                'detail_satwa_id' => $detailId,
+                'nama_file' => $filename,
+                'tipe' => $tipe,
+                'foto_path' => 'uploads/'.$subFolder.'/'.$filename,
+                ...$this->photoLocationAttributes($payload),
+            ]);
         }
 
         // Dukungan simpan Foto multipart jika request dikirim sebagai multipart/form-data
@@ -722,10 +834,10 @@ class LaporanController extends Controller
                 $extraFiles = [$extraFiles];
             }
 
-            foreach ($extraFiles as $eIdx => $efile) {
+            foreach ($extraFiles as $efile) {
                 if ($efile && $efile->isValid()) {
-                    $extFilename = 'offline_extra_'.$laporan->id.'_'.$eIdx.'_'.time().'.'.$efile->getClientOriginalExtension();
-                    $efile->storeAs('uploads/extra', $extFilename, 'public');
+                    $extFilename = $this->imageUpload->generateFilename($efile->getContent(), 'offline_extra_'.$laporan->id);
+                    $efile->storeAs('uploads/extra', $extFilename, FotoLaporan::DISK);
 
                     FotoLaporan::create([
                         'laporan_id' => $laporan->id,
@@ -744,6 +856,7 @@ class LaporanController extends Controller
             isset($payload['pengusiran_alat_id']) ? (int) $payload['pengusiran_alat_id'] : null,
             $payload['pengusiran_hasil'] ?? null
         );
+        $this->linkAiIdentification($laporan, $user, (int) ($payload['ai_identifikasi_id'] ?? 0) ?: null);
 
         app(BirdstrikeProbabilityService::class)->refreshQuietly();
 

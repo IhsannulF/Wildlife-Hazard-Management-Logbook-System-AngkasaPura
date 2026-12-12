@@ -7,12 +7,15 @@ use App\Models\FormField;
 use App\Models\FormFieldOption;
 use App\Models\JenisSatwa;
 use App\Models\User;
+use App\Services\ImageUploadService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class ManajemenController extends Controller
 {
+    public function __construct(private ImageUploadService $imageUpload) {}
+
     public function index(Request $request)
     {
         $tab = $request->query('tab', 'satwa');
@@ -125,6 +128,7 @@ class ManajemenController extends Controller
             'label' => 'required|string|max:100',
             'tipe' => 'required|string',
         ]);
+        $this->imageUpload->validateRequestFiles($request);
 
         $field->label = trim($request->label);
         $field->tipe = $request->tipe;
@@ -134,8 +138,7 @@ class ManajemenController extends Controller
 
         if ($request->hasFile('gridmap')) {
             $file = $request->file('gridmap');
-            $ext = $file->getClientOriginalExtension();
-            $filename = 'gridmap_injourney.'.$ext;
+            $filename = $this->imageUpload->generateFilename($file->getContent(), 'gridmap');
             $file->move(public_path('images'), $filename);
             $field->gridmap_path = $filename;
         }
@@ -196,11 +199,12 @@ class ManajemenController extends Controller
             'bobot_rata_rata' => 'nullable|string',
             'foto' => 'nullable|image|max:5120',
         ]);
+        $this->imageUpload->validateRequestFiles($request, 5120);
 
         $fotoPath = null;
         if ($request->hasFile('foto')) {
             $file = $request->file('foto');
-            $filename = 'satwa_'.time().'_'.rand(100, 999).'.'.$file->getClientOriginalExtension();
+            $filename = $this->imageUpload->generateFilename($file->getContent(), 'satwa');
             $file->move(public_path('images'), $filename);
             $fotoPath = $filename;
         }
@@ -235,6 +239,7 @@ class ManajemenController extends Controller
             'bobot_rata_rata' => 'nullable|string',
             'foto' => 'nullable|image|max:5120',
         ]);
+        $this->imageUpload->validateRequestFiles($request, 5120);
 
         $satwa->nama = $request->nama;
         $satwa->kategori = $request->kategori ?: $satwa->kategori;
@@ -251,7 +256,7 @@ class ManajemenController extends Controller
 
         if ($request->hasFile('foto')) {
             $file = $request->file('foto');
-            $filename = 'satwa_'.time().'_'.rand(100, 999).'.'.$file->getClientOriginalExtension();
+            $filename = $this->imageUpload->generateFilename($file->getContent(), 'satwa');
             $file->move(public_path('images'), $filename);
             $satwa->foto_path = $filename;
         }

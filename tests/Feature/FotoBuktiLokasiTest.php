@@ -21,7 +21,7 @@ class FotoBuktiLokasiTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake('public');
+        Storage::fake('local');
     }
 
     public function test_laporan_menyimpan_koordinat_gps_dan_metadata_foto(): void

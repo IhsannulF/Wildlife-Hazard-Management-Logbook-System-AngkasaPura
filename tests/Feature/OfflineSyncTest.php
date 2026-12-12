@@ -60,7 +60,7 @@ class OfflineSyncTest extends TestCase
 
     public function test_pegawai_can_sync_offline_report_successfully(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $pegawai = $this->getPegawaiUser();
         $syncId = 'pwa-sync-uuid-'.uniqid();
 
