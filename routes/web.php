@@ -146,6 +146,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
         // PRD v2.1 F0: Log Pengusiran & Master Alat Dispersal
         Route::get('/peluang', [AdminPeluangBirdstrikeController::class, 'index'])->name('peluang.index');
+        Route::get('/peluang/narasi', [AdminPeluangBirdstrikeController::class, 'narasi'])->name('peluang.narasi');
 
         Route::get('/pengusiran', [AdminPengusiranController::class, 'index'])->name('pengusiran.index');
         Route::post('/pengusiran/alat', [AdminPengusiranController::class, 'storeAlat'])->name('pengusiran.alat.store');

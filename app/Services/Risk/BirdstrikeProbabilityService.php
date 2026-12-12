@@ -150,10 +150,11 @@ class BirdstrikeProbabilityService
     /**
      * Hitung peluang semua grid untuk slot sekarang sampai horizon ke depan, relatif terhadap waktu acuan.
      * `$withForecast` menghubungi Open-Meteo bila cache prakiraan kosong; tanpa itu hanya cache yang dibaca.
+     * `$slotCount` membatasi jumlah slot yang dihitung (uji balik cukup slot sekarang).
      *
      * @return array{waktu_acuan: string, slot: list<string>, baris: list<array<string, mixed>>}
      */
-    public function predict(?CarbonInterface $reference = null, bool $withForecast = false): array
+    public function predict(?CarbonInterface $reference = null, bool $withForecast = false, ?int $slotCount = null): array
     {
         $timezone = config('whms_risk.zona_waktu');
         $config = config('whms_risk.peluang');
@@ -163,7 +164,8 @@ class BirdstrikeProbabilityService
 
         $slotMinutes = (int) $config['slot_menit'];
         $firstSlot = $now->setTime($now->hour, intdiv($now->minute, $slotMinutes) * $slotMinutes);
-        $slots = collect(range(0, intdiv((int) $config['horizon_jam'] * 60, $slotMinutes)))
+        $lastSlotIndex = $slotCount !== null ? max(0, $slotCount - 1) : intdiv((int) $config['horizon_jam'] * 60, $slotMinutes);
+        $slots = collect(range(0, $lastSlotIndex))
             ->map(fn (int $index): CarbonImmutable => $firstSlot->addMinutes($index * $slotMinutes));
 
         $this->trafficCache = [];

@@ -122,6 +122,9 @@
         </div>
 
         @include('partials.weather-widget', ['class' => 'mb-5 !bg-slate-50/60'])
+        @foreach(['cuaca_suhu_c', 'cuaca_kelembapan_persen', 'cuaca_angin_kmh', 'cuaca_kode'] as $weatherField)
+          <input type="hidden" name="{{ $weatherField }}" value="{{ old($weatherField) }}" data-weather-field="{{ $weatherField }}">
+        @endforeach
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
           @if($fc['nama_petugas']['aktif'])

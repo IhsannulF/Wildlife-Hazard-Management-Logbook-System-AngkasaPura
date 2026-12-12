@@ -21,6 +21,13 @@ Schedule::command('weather:snapshot')
     ->withoutOverlapping(10)
     ->onOneServer();
 
+// PRD v2.1 FR-2.8: uji balik bulan lalu tiap tanggal 1 dini hari
+Schedule::command('birdstrike:uji-balik')
+    ->monthlyOn(1, '02:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // PRD v2.1 FR-2.3: peluang bird strike per grid per slot dihitung ulang tiap 15 menit, setelah snapshot cuaca
 Schedule::command('birdstrike:hitung-peluang')
     ->cron('1,16,31,46 * * * *')

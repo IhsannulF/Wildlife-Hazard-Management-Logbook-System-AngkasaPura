@@ -263,6 +263,30 @@ class LaporanController extends Controller
     /**
      * Titik pengamatan laporan (FR-3.2): pilihan petugas bila titik itu aktif, selain itu titik terdekat dari grid laporan.
      */
+    /**
+     * Cuaca terstruktur dari widget Open-Meteo (FR-4.3). Nilai kosong atau di luar rentang menjadi null,
+     * karena laporan harus tetap tersimpan dengan cuaca manual (FR-4.4).
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{cuaca_suhu_c: ?float, cuaca_kelembapan_persen: ?int, cuaca_angin_kmh: ?float, cuaca_kode: ?int}
+     */
+    private function weatherAttributes(array $input): array
+    {
+        $number = static fn (string $key, float $min, float $max): ?float => isset($input[$key]) && is_numeric($input[$key]) && $input[$key] >= $min && $input[$key] <= $max
+            ? (float) $input[$key]
+            : null;
+
+        $humidity = $number('cuaca_kelembapan_persen', 0, 100);
+        $code = $number('cuaca_kode', 0, 99);
+
+        return [
+            'cuaca_suhu_c' => $number('cuaca_suhu_c', -10, 60),
+            'cuaca_kelembapan_persen' => $humidity === null ? null : (int) round($humidity),
+            'cuaca_angin_kmh' => $number('cuaca_angin_kmh', 0, 300),
+            'cuaca_kode' => $code === null ? null : (int) $code,
+        ];
+    }
+
     private function observationPointId(?int $chosenId, ?string $grid): ?int
     {
         if ($chosenId !== null && TitikPengamatan::query()->aktif()->whereKey($chosenId)->exists()) {
@@ -377,6 +401,7 @@ class LaporanController extends Controller
             'tanggal' => $request->input('tanggal'),
             'jam' => $request->input('jam'),
             'kondisi_cuaca' => $request->input('kondisi_cuaca', ''),
+            ...$this->weatherAttributes($request->all()),
             'unit_kerja' => $request->input('unit_kerja', ''),
             'area_inspeksi' => $request->input('area_inspeksi', ''),
             'tanda_tangan' => $request->input('tanda_tangan'),
@@ -396,7 +421,7 @@ class LaporanController extends Controller
 
         // Simpan field dinamis ke extra_data (JSON)
         $standardFields = [
-            'nama_petugas', 'tanggal', 'kondisi_cuaca', 'unit_kerja', 'area_inspeksi',
+            'nama_petugas', 'tanggal', 'kondisi_cuaca', 'cuaca_suhu_c', 'cuaca_kelembapan_persen', 'cuaca_angin_kmh', 'cuaca_kode', 'unit_kerja', 'area_inspeksi',
             'tanda_tangan', 'grid_lokasi', 'satwa', 'ciri_ukuran', 'kondisi_apron',
             'aktivitas_satwa', 'tindak_lanjut', 'detail_pengusiran', '_token', 'foto_lainnya',
         ];
@@ -580,6 +605,7 @@ class LaporanController extends Controller
             'tanggal' => $tanggal,
             'jam' => $jam,
             'kondisi_cuaca' => $kondisiCuaca,
+            ...$this->weatherAttributes($payload),
             'unit_kerja' => $unitKerja,
             'area_inspeksi' => $areaInspeksi,
             'tanda_tangan' => $signature,
@@ -599,7 +625,7 @@ class LaporanController extends Controller
 
         // Simpan field dinamis ke extra_data (JSON)
         $standardFields = [
-            'nama_petugas', 'tanggal', 'jam', 'kondisi_cuaca', 'unit_kerja', 'area_inspeksi',
+            'nama_petugas', 'tanggal', 'jam', 'kondisi_cuaca', 'cuaca_suhu_c', 'cuaca_kelembapan_persen', 'cuaca_angin_kmh', 'cuaca_kode', 'unit_kerja', 'area_inspeksi',
             'tanda_tangan', 'grid_lokasi', 'satwa', 'ciri_ukuran', 'kondisi_apron',
             'aktivitas_satwa', 'tindak_lanjut', 'detail_pengusiran', '_token', 'foto_lainnya',
             'offline_sync_id', 'payload', 'photos', 'signature', 'created_at',

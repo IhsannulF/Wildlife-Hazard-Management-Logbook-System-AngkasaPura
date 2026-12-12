@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\MasterAlatDispersal;
+use App\Models\Pengaturan;
+use App\Services\Ai\PeluangNarrativeService;
 use App\Services\Risk\BirdstrikeProbabilityService;
 use App\Support\GridCode;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -82,7 +85,22 @@ class PeluangBirdstrikeController extends Controller
             'selected' => $currentRows->get($selectedGrid),
             'selectedTimeline' => $rows->where('grid', $selectedGrid)->sortBy('slot_mulai')->values()->all(),
             'quickActions' => $this->quickActions(),
+            'backtest' => Pengaturan::latestBacktest(),
         ]);
+    }
+
+    /**
+     * Narasi ringkas FR-2.7 untuk hasil tersimpan terbaru; dimuat terpisah agar halaman tidak menunggu Gemini.
+     */
+    public function narasi(PeluangNarrativeService $narrative): JsonResponse
+    {
+        $result = app(BirdstrikeProbabilityService::class)->latest();
+
+        if ($result === null) {
+            return response()->json(['teks' => 'Belum ada data peluang untuk diringkas.', 'sumber' => PeluangNarrativeService::SOURCE_TEMPLATE]);
+        }
+
+        return response()->json($narrative->narrate($result));
     }
 
     /**
