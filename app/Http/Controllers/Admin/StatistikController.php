@@ -221,7 +221,7 @@ class StatistikController extends Controller
         } else {
             $inZone = fn (string $grid): bool => $zonaFilter === 'all' || $gridCells->get($grid)?->zona === $zonaFilter;
             $heatmapZonasi = array_filter(
-                $gridRisk->heatmap(array_filter($zonasi, $inZone, ARRAY_FILTER_USE_KEY)),
+                $gridRisk->heatmap(array_filter($zonasi, $inZone, ARRAY_FILTER_USE_KEY), $periodeTo),
                 $inZone,
                 ARRAY_FILTER_USE_KEY
             );

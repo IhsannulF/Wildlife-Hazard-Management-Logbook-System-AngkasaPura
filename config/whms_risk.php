@@ -80,8 +80,8 @@ return [
             'kecil' => ['bobot' => 1.0, 'kata_kunci' => []],
         ],
 
-        // F8 (attractor) belum ada; bobot 1,2 dipakai setelah master attractor tersedia.
-        'w_attractor' => 1.0,
+        // F8: bobot grid yang dipengaruhi attractor aktif (cakupannya + 8 grid sekeliling); grid lain 1,0.
+        'w_attractor' => 1.2,
 
         // Batas bawah tiap kelas; dapat diubah admin di halaman statistik (tabel `pengaturan`).
         // PRD awal 3/9/15 membuat hampir semua grid merah karena kawanan lapangan rata-rata ±11 ekor;

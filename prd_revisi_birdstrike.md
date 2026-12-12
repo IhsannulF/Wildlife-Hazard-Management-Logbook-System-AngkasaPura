@@ -189,7 +189,7 @@ $$S_{grid} = \bar{N} \times W_{spesies} \times W_{jarak} \times W_{attractor}$$
   - Besar/berkelompok (2,0): cangak, kuntul, blekok, elang, kokokan, bangau.
   - Sedang (1,5): pecuk, dara laut, cabak, kareo, belibis, gagak, merpati, alap-alap.
   - Kecil (1,0): burung lainnya (layang-layang, gereja, walet, jalak, dll.).
-- **W_attractor** = 1,2 bila ada attractor aktif di grid/tetangganya. ⚠️ Sementara **1,0 untuk semua grid** sampai master attractor (F8) tersedia.
+- **W_attractor** = 1,2 bila ada attractor aktif di grid atau 8 grid tetangganya, selain itu 1,0; attractor bertumpuk tetap 1,2. Status attractor dilihat pada akhir periode yang dipilih (paling lambat hari ini).
 - **W_jarak** ⚠️ menurun **mulus** menurut jarak pusat sel ke garis tengah runway, sehingga semakin dekat runway semakin cepat memerah. Menggantikan tabel bertingkat usulan awal (≤ 300 m = 3,0; 300–1.000 m = 1,0; 1.000–2.000 m = 0,3; > 2.000 m = 0,1), karena hampir seluruh gridmap berada dalam ± 1 km dari runway sehingga tabel bertingkat hanya menghasilkan dua nilai (3,0 dan 1,0).
 
 $$W_{jarak} = 0{,}3 + 2{,}7 \times e^{-\,jarak/400\,m}$$

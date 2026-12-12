@@ -792,7 +792,7 @@ Implementasi:
 * Hanya burung yang dihitung. N̄ = Σ ekor ÷ jumlah catatan burung di grid; W_spesies dirata-rata menurut jumlah ekor.
 * W_spesies memakai kata kunci nama di `config/whms_risk.php` (`zonasi.w_spesies`), bukan kolom `jenis_satwa.ukuran`, karena nama di laporan tidak selalu sama dengan master jenis satwa.
 * `grid_cell` diisi dari geometri gridmap (`App\Support\AirportGridGeometry`: runway kolom 8–22, garis tengah di batas bawah baris G, sel 200 × 200 m sesuai skala tercetak di gridmap; kerucut approach setengah lebar 150 m + divergensi 15%) dengan `terkalibrasi = false` sampai dicocokkan dengan aerodrome chart.
-* W_attractor = 1,0 sampai F8 tersedia.
+* W_attractor = 1,2 (`zonasi.w_attractor`) bila grid berada di cakupan attractor aktif atau 8 grid sekelilingnya, selain itu 1,0; attractor bertumpuk tetap 1,2. Status attractor dilihat pada akhir periode yang ditampilkan (paling lambat hari ini). Berlaku untuk skor grid dan warna heatmap; peluang F2 tidak memakai bobot ini.
 * W_jarak menurun mulus (permintaan tim, menggantikan tabel bertingkat PRD §7.1): W = 0,3 + 2,7 × e^(−jarak/400 m); kerucut approach tetap 3,0. Atribut grid dihitung ulang dengan `php artisan grid:sinkron-geometri` (sel `terkalibrasi` dilewati).
 * Heatmap peta mewarnai seluruh 348 sel: aktivitas burung (N̄ × W_spesies) tiap grid disebar ke sel sekitarnya dengan kernel Gauss (σ = 1 sel, radius 2, diambil pengaruh terbesar), dikali W_jarak sel tujuan, lalu diklasifikasi dengan ambang yang sama. Skor per grid di tabel/panel tetap S_grid tanpa penghalusan.
 * Data demo 12 bulan: `php artisan db:seed --class=DemoTemuanBurungSeeder` (ditandai `extra_data.data_demo`, nomor `DEMO/…`); hapus dengan `DEMO_HAPUS_SAJA=true` pada seeder yang sama.

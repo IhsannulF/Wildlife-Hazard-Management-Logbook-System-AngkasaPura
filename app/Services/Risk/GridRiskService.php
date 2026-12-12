@@ -3,10 +3,12 @@
 namespace App\Services\Risk;
 
 use App\Http\Controllers\Admin\StatistikController;
+use App\Models\Attractor;
 use App\Models\DetailSatwa;
 use App\Models\GridCell;
 use App\Models\Pengaturan;
 use App\Support\GridCode;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -43,11 +45,12 @@ class GridRiskService
     public function scores(?CarbonInterface $from = null, ?CarbonInterface $to = null): array
     {
         $cells = GridCell::query()->get()->keyBy('grid');
+        $attractorGrids = $this->attractorGrids($to);
 
         return $this->birdObservations($from, $to)
             ->groupBy('grid')
             ->filter(fn (Collection $rows, string $grid): bool => $cells->has($grid))
-            ->map(fn (Collection $rows, string $grid): array => $this->scoreGrid($grid, $rows, $cells->get($grid)))
+            ->map(fn (Collection $rows, string $grid): array => $this->scoreGrid($grid, $rows, $cells->get($grid), self::attractorWeight($grid, $attractorGrids)))
             ->sortByDesc('skor')
             ->all();
     }
@@ -109,17 +112,50 @@ class GridRiskService
     }
 
     /**
+     * Grid yang dipengaruhi attractor aktif (FR-8.3): cakupan attractor dan 8 grid di sekelilingnya.
+     * Status dilihat pada akhir periode (paling lambat hari ini), sehingga attractor yang sudah ditangani
+     * langsung berhenti menaikkan skor terkini, sedangkan periode lampau tetap memakai kondisi waktu itu.
+     *
+     * @return array<string, true>
+     */
+    public function attractorGrids(?CarbonInterface $to = null): array
+    {
+        $today = CarbonImmutable::now(config('whms_risk.zona_waktu'));
+        $date = $to !== null && $to->toDateString() < $today->toDateString() ? $to : $today;
+
+        $grids = [];
+        foreach (Attractor::query()->aktifAntara($date, $date)->get(['id', 'cakupan_grid']) as $attractor) {
+            foreach ($attractor->cakupan_grid as $grid) {
+                $grids += array_fill_keys(GridCode::neighborhood($grid), true);
+            }
+        }
+
+        return $grids;
+    }
+
+    /**
+     * Bobot tetap sama walau beberapa attractor bertumpuk di satu grid.
+     *
+     * @param  array<string, true>  $attractorGrids  hasil attractorGrids()
+     */
+    private static function attractorWeight(string $grid, array $attractorGrids): float
+    {
+        return isset($attractorGrids[$grid]) ? (float) config('whms_risk.zonasi.w_attractor') : 1.0;
+    }
+
+    /**
      * Nilai heatmap untuk semua sel (tampilan peta): aktivitas burung (N̄ × W_spesies) tiap grid
      * disebar ke sel tetangga dengan kernel Gauss (diambil pengaruh terbesar), lalu dikali W_jarak dan W_attractor sel tujuan.
      *
      * @param  array<string, array{rata_ekor: float, w_spesies: float}>  $scores  hasil scores()
+     * @param  CarbonInterface|null  $to  akhir periode yang sama dengan scores()
      * @return array<string, array{indeks: float, kelas: string}>
      */
-    public function heatmap(array $scores): array
+    public function heatmap(array $scores, ?CarbonInterface $to = null): array
     {
         $kernel = config('whms_risk.zonasi.heatmap');
         $thresholds = $this->thresholds();
-        $attractorWeight = (float) config('whms_risk.zonasi.w_attractor');
+        $attractorGrids = $this->attractorGrids($to);
 
         $sources = [];
         foreach ($scores as $grid => $score) {
@@ -129,7 +165,7 @@ class GridRiskService
             }
         }
 
-        return GridCell::query()->get()->mapWithKeys(function (GridCell $cell) use ($sources, $kernel, $thresholds, $attractorWeight): array {
+        return GridCell::query()->get()->mapWithKeys(function (GridCell $cell) use ($sources, $kernel, $thresholds, $attractorGrids): array {
             $target = GridCode::toCell($cell->grid);
             $activity = 0.0;
 
@@ -144,7 +180,7 @@ class GridRiskService
                 $activity = max($activity, $source['aktivitas'] * exp(-($rowDistance ** 2 + $columnDistance ** 2) / (2 * $kernel['sigma_sel'] ** 2)));
             }
 
-            $index = $activity * self::distanceWeight($cell) * $attractorWeight;
+            $index = $activity * self::distanceWeight($cell) * self::attractorWeight($cell->grid, $attractorGrids);
 
             return [$cell->grid => ['indeks' => round($index, 1), 'kelas' => $this->classify($index, $thresholds)]];
         })->all();
@@ -154,7 +190,7 @@ class GridRiskService
      * @param  Collection<int, array{grid: string, nama: string, jumlah: int}>  $rows
      * @return array{grid: string, pengamatan: int, total_ekor: int, rata_ekor: float, w_spesies: float, w_jarak: float, w_attractor: float, skor: float, kelas: string}
      */
-    private function scoreGrid(string $grid, Collection $rows, GridCell $cell): array
+    private function scoreGrid(string $grid, Collection $rows, GridCell $cell, float $attractorWeight): array
     {
         $totalBirds = (int) $rows->sum('jumlah');
         $observations = $rows->count();
@@ -162,7 +198,6 @@ class GridRiskService
             ? $rows->sum(fn (array $row): float => $row['jumlah'] * self::speciesWeight($row['nama'])) / $totalBirds
             : 1.0;
         $distanceWeight = self::distanceWeight($cell);
-        $attractorWeight = (float) config('whms_risk.zonasi.w_attractor');
         $averageBirds = $totalBirds / $observations;
         $score = $averageBirds * $speciesWeight * $distanceWeight * $attractorWeight;
 
