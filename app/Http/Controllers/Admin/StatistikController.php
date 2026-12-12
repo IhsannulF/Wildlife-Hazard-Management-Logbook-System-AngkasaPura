@@ -7,6 +7,7 @@ use App\Models\DetailSatwa;
 use App\Models\GridCell;
 use App\Models\Laporan;
 use App\Services\Risk\GridRiskService;
+use App\Services\Risk\MitigationService;
 use App\Services\Risk\ObservationPointService;
 use App\Support\GridCode;
 use Carbon\CarbonImmutable;
@@ -137,7 +138,7 @@ class StatistikController extends Controller
         ];
     }
 
-    public function index(Request $request, GridRiskService $gridRisk, ObservationPointService $observationPoints)
+    public function index(Request $request, GridRiskService $gridRisk, ObservationPointService $observationPoints, MitigationService $mitigation)
     {
         $request->validate([
             'time_filter' => ['nullable', 'in:month,quarter,12m,year,all,custom'],
@@ -207,6 +208,10 @@ class StatistikController extends Controller
         $prioritasTitik = $observationPoints->priorities($zonasi);
         $hotspotTop10 = ObservationPointService::hotspots($zonasi);
         $coldspotTop5 = ObservationPointService::coldspots($zonasi);
+
+        // F7: status penanganan hotspot dan riwayat mitigasi per grid (memakai seluruh data, bukan hanya periode filter).
+        $statusHotspot = $mitigation->gridStatuses(array_column($hotspotTop10, 'grid'));
+        $mitigasiPerGrid = $mitigation->historiesByGrid();
 
         // Heatmap mengikuti filter: hanya burung (risiko bird strike) dan hanya sel di zona terpilih.
         $heatmapKeterangan = 'Heatmap: risiko bird strike dari seluruh temuan burung pada periode ini.';
@@ -490,6 +495,8 @@ class StatistikController extends Controller
             'prioritasTitik',
             'hotspotTop10',
             'coldspotTop5',
+            'statusHotspot',
+            'mitigasiPerGrid',
             'periodeLabel',
             'periodeDari',
             'periodeSampai',

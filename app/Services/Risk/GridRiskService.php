@@ -182,19 +182,20 @@ class GridRiskService
     /**
      * @return Collection<int, array{grid: string, nama: string, jumlah: int}>
      */
-    private function birdObservations(?CarbonInterface $from, ?CarbonInterface $to): Collection
+    public function birdObservations(?CarbonInterface $from, ?CarbonInterface $to): Collection
     {
         return DetailSatwa::query()
             ->join('laporan', 'laporan.id', '=', 'detail_satwa.laporan_id')
             ->when($from, fn ($query) => $query->whereDate('laporan.tanggal', '>=', $from->toDateString()))
             ->when($to, fn ($query) => $query->whereDate('laporan.tanggal', '<=', $to->toDateString()))
             ->where('detail_satwa.jumlah', '>', 0)
-            ->get(['detail_satwa.nama_satwa', 'detail_satwa.jumlah', 'detail_satwa.grid', 'laporan.grid_lokasi'])
+            ->get(['detail_satwa.nama_satwa', 'detail_satwa.jumlah', 'detail_satwa.grid', 'laporan.grid_lokasi', 'laporan.tanggal'])
             ->filter(fn (DetailSatwa $row): bool => StatistikController::isBirdSpecies($row->nama_satwa))
             ->map(fn (DetailSatwa $row): array => [
                 'grid' => (string) GridCode::normalize($row->grid ?: $row->getAttribute('grid_lokasi')),
                 'nama' => (string) $row->nama_satwa,
                 'jumlah' => (int) $row->jumlah,
+                'tanggal' => substr((string) $row->getAttribute('tanggal'), 0, 10),
             ])
             ->values();
     }

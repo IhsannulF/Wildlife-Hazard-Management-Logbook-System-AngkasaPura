@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\FormInspeksiController;
 use App\Http\Controllers\Admin\HistoriBirdstrikeController as AdminHistoriBirdstrikeController;
 use App\Http\Controllers\Admin\KepadatanPenerbanganController as AdminKepadatanPenerbanganController;
 use App\Http\Controllers\Admin\ManajemenController as AdminManajemenController;
+use App\Http\Controllers\Admin\MitigasiController as AdminMitigasiController;
 use App\Http\Controllers\Admin\PeluangBirdstrikeController as AdminPeluangBirdstrikeController;
 use App\Http\Controllers\Admin\PengusiranController as AdminPengusiranController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
@@ -70,6 +71,12 @@ Route::middleware(['auth', 'role:pegawai,admin'])->group(function () {
     Route::post('/pengusiran', [TindakanPengusiranController::class, 'store'])->name('pengusiran.store');
 });
 
+// Foto mitigasi privat; berada di bawah /storage/uploads/ agar tidak disimpan cache service worker
+Route::get('/storage/uploads/mitigasi/{mitigasi}/{sisi}', [AdminMitigasiController::class, 'photo'])
+    ->whereIn('sisi', ['sebelum', 'sesudah'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.mitigasi.foto');
+
 // Rute Pegawai
 Route::middleware(['auth', 'role:pegawai'])->group(function () {
     Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('user.dashboard');
@@ -93,6 +100,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/laporan/{id}/delete', [AdminDashboardController::class, 'destroy'])->name('laporan.delete');
 
     Route::get('/statistik', [AdminStatistikController::class, 'index'])->name('statistik');
+
+    // PRD v2.1 F7: Mitigasi per grid / titik pengamatan
+    Route::get('/mitigasi', [AdminMitigasiController::class, 'index'])->name('mitigasi.index');
+    Route::post('/mitigasi', [AdminMitigasiController::class, 'store'])->name('mitigasi.store');
+    Route::put('/mitigasi/{mitigasi}', [AdminMitigasiController::class, 'update'])->name('mitigasi.update');
+    Route::delete('/mitigasi/{mitigasi}', [AdminMitigasiController::class, 'destroy'])->name('mitigasi.destroy');
     Route::put('/statistik/ambang-zonasi', AmbangZonasiController::class)->name('statistik.ambang-zonasi');
 
     // Pengaturan isian form inspeksi pegawai

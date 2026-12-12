@@ -86,6 +86,17 @@
         </div>
       </div>
 
+      <!-- Riwayat mitigasi grid terpilih (F7); diisi oleh renderMitigasi() -->
+      <div class="p-3 rounded-xl border border-border-subtle bg-white">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-xs font-bold text-slate-navy">Riwayat Mitigasi Grid Ini</span>
+          <span id="mitigasiStatus" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Belum ditangani</span>
+        </div>
+        <ul id="mitigasiRiwayat" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto"></ul>
+        <a id="btnCatatMitigasi" href="{{ route('admin.mitigasi.index') }}" data-base="{{ route('admin.mitigasi.index') }}" class="inline-block mt-2 text-[11px] font-bold text-injourney-teal hover:underline">+ Catat mitigasi</a>
+        <script id="mitigasiGridJson" type="application/json">@json((object) $mitigasiPerGrid)</script>
+      </div>
+
       <!-- Quick Action Buttons -->
       <div class="flex items-center gap-2 pt-2 border-t border-border-subtle mt-2">
         <a id="btnViewLog" href="{{ route('admin.dashboard', ['search' => $selectedGrid['grid'] ?? '']) }}" class="flex-1 py-1.5 px-2.5 border border-border-subtle rounded-lg bg-card-bg hover:bg-surface-container-low text-on-surface text-xs font-semibold transition-colors text-center shadow-2xs">

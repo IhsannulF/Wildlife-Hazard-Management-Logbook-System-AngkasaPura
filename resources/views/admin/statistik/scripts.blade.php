@@ -342,6 +342,8 @@
       }
     }
 
+    renderMitigasi(standardCode);
+
     // Update View Log Link
     const btnViewLog = document.getElementById('btnViewLog');
     if (btnViewLog) {
@@ -356,6 +358,42 @@
         card.classList.remove('ring-4', 'ring-injourney-teal/30');
       }, 500);
     }
+  }
+
+  // Riwayat mitigasi (F7). Isian pengguna ditulis lewat textContent, bukan innerHTML.
+  function renderMitigasi(code) {
+    const list = document.getElementById('mitigasiRiwayat');
+    const status = document.getElementById('mitigasiStatus');
+    const source = document.getElementById('mitigasiGridJson');
+    if (!list || !status || !source) return;
+
+    const data = JSON.parse(source.textContent)[code] || { status: 'belum', label: 'Belum ditangani', riwayat: [] };
+    const tones = { ditangani: 'bg-emerald-100 text-emerald-800', muncul_lagi: 'bg-rose-100 text-rose-800', belum: 'bg-slate-100 text-slate-600' };
+    status.textContent = data.label;
+    status.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold ' + tones[data.status];
+
+    const line = (tag, text, classes) => {
+      const el = document.createElement(tag);
+      el.className = classes;
+      el.textContent = text;
+      return el;
+    };
+    list.replaceChildren(...data.riwayat.map((row) => {
+      const item = document.createElement('li');
+      item.className = 'p-2 rounded-lg bg-slate-50 border border-border-subtle';
+      item.append(
+        line('div', `${row.tanggal} · ${row.jenis} · ${row.hasil}`, 'text-[11px] font-semibold text-slate-800'),
+        line('div', row.petugas, 'text-[10px] text-secondary'),
+        line('div', row.efektivitas, 'text-[10px] text-slate-700 mt-0.5'),
+      );
+      return item;
+    }));
+    if (data.riwayat.length === 0) {
+      list.append(line('li', 'Belum ada mitigasi tercatat di grid ini.', 'text-[11px] text-secondary'));
+    }
+
+    const link = document.getElementById('btnCatatMitigasi');
+    if (link) link.href = `${link.dataset.base}?catat_grid=${encodeURIComponent(code)}`;
   }
 
   // Switcher tab peringkat: Top 10 Hotspot, 5 Coldspot, Burung Terbanyak
