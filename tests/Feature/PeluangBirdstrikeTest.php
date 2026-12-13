@@ -119,6 +119,21 @@ class PeluangBirdstrikeTest extends TestCase
         $this->assertCount(7, $rows);
     }
 
+    /**
+     * Kriteria penerimaan PRD v2.1 §9 dengan geometri terkalibrasi: G-7 (approach) dan G-8 (sel threshold RWY 10).
+     */
+    public function test_enam_ekor_di_grid_threshold_hasil_kalibrasi_tetap_tinggi(): void
+    {
+        $this->createTraffic('2019-03-10', 6, 10);
+        $this->createObservation('G-7', 'Burung Layang-layang Api', 6, '06:30');
+        $this->createObservation('G-8', 'Burung Layang-layang Api', 6, '06:30');
+
+        $slot = $this->predictAt(self::ACUAN)['2019-03-10 06:30:00'];
+
+        $this->assertGreaterThan(0.25, $slot['G-7']['peluang']);
+        $this->assertGreaterThan(0.25, $slot['G-8']['peluang']);
+    }
+
     public function test_temuan_di_luar_jendela_30_menit_dan_bukan_burung_diabaikan(): void
     {
         $this->createObservation('G-4', 'Burung Layang-layang Api', 6, '06:05');

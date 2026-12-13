@@ -581,8 +581,7 @@
   }
 
   function triggerDispersalAction() {
-    const activeGrid = document.getElementById('detailGridBadge').innerText;
-    showToast(`Perintah unit dispersal lapangan diterbitkan untuk ${activeGrid}. Regu jaga AMC bergerak.`);
+    bukaPengusiran(/^[A-L]-?\d{1,2}$/.test(activeSelectedCode) ? activeSelectedCode : null);
   }
 
   function showToast(message) {
@@ -601,6 +600,9 @@
     // Tanpa temuan pada periode ini tidak ada grid yang dipilih otomatis.
     if (/^[A-L]-?\d{1,2}$/.test(activeSelectedCode)) selectGrid(activeSelectedCode, false);
     renderAuditTablePagination();
+    @if(session('sukses'))
+      showToast({{ \Illuminate\Support\Js::from(session('sukses')) }});
+    @endif
   });
 
   // Realtime Filter Handler (Prevents page refresh, maintains exact scroll position)
@@ -667,7 +669,8 @@
       if (newHeatNote && currHeatNote) currHeatNote.innerHTML = newHeatNote.innerHTML;
 
       // 6c. Update attractor (F8): status mengikuti akhir periode; pilihan tampil/sembunyi tetap
-      ['layerAttractor', 'attractorGridJson'].forEach((elementId) => {
+      // serta titik P1–P9 (F3) yang warnanya mengikuti skor pada periode itu
+      ['layerAttractor', 'attractorGridJson', 'layerTitikPengamatan', 'titikPengamatanPrioritas'].forEach((elementId) => {
         const fresh = doc.getElementById(elementId);
         const current = document.getElementById(elementId);
         if (fresh && current) current.innerHTML = fresh.innerHTML;

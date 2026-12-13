@@ -116,7 +116,7 @@
           Lihat Log Terkait
         </a>
         <button type="button" onclick="triggerDispersalAction()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-injourney-teal hover:bg-injourney-dark-teal text-white text-xs font-semibold transition-colors text-center shadow-xs cursor-pointer">
-          Perintah Dispersal
+          Catat Pengusiran
         </button>
       </div>
     </div>

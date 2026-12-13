@@ -39,6 +39,26 @@ class AdminPengusiranTest extends TestCase
         $response->assertDontSee('Log grid J28');
     }
 
+    public function test_admin_mencatat_pengusiran_dari_panel_grid_statistik(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $alat = $this->createAlat('Sirene Uji Statistik');
+        $statistik = route('admin.statistik', ['time_filter' => 'month']);
+
+        $this->actingAs($admin)->get($statistik)
+            ->assertSee(route('pengusiran.store'))
+            ->assertSee('Sirene Uji Statistik')
+            ->assertDontSee('Regu jaga AMC bergerak');
+
+        $this->from($statistik)->post(route('pengusiran.store'), [
+            'alat_id' => $alat->id,
+            'waktu' => now(config('whms_risk.zona_waktu'))->subMinute()->format('Y-m-d\TH:i'),
+            'grid' => 'G-10',
+        ])->assertRedirect($statistik)->assertSessionHas('sukses');
+
+        $this->assertDatabaseHas('tindakan_pengusiran', ['alat_id' => $alat->id, 'grid' => 'G-10', 'user_id' => $admin->id]);
+    }
+
     public function test_pegawai_tidak_bisa_membuka_halaman_admin_pengusiran(): void
     {
         $pegawai = User::factory()->create();

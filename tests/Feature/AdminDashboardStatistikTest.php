@@ -12,6 +12,18 @@ class AdminDashboardStatistikTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_kartu_laporan_bulan_ini_hanya_menghitung_bulan_berjalan(): void
+    {
+        $this->travelTo('2019-03-15 09:00:00');
+        $this->createReportWithAnimals('2019-03-10', '07:15:00', [['nama_satwa' => 'Burung Kuntul', 'jumlah' => 1, 'grid' => 'K-10']]);
+        $this->createReportWithAnimals('2019-02-28', '07:15:00', [['nama_satwa' => 'Burung Kuntul', 'jumlah' => 1, 'grid' => 'K-10']]);
+        $this->createReportWithAnimals('2018-03-10', '07:15:00', [['nama_satwa' => 'Burung Kuntul', 'jumlah' => 1, 'grid' => 'K-10']]);
+
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.dashboard'))
+            ->assertViewHas('laporanBulanIni', 1)
+            ->assertSee('1 bulan ini');
+    }
+
     public function test_dashboard_statistics_are_computed_from_reports_of_selected_year(): void
     {
         $admin = User::factory()->admin()->create();

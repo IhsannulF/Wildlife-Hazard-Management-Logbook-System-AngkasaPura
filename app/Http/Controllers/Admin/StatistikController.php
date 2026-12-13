@@ -7,6 +7,7 @@ use App\Models\Attractor;
 use App\Models\DetailSatwa;
 use App\Models\GridCell;
 use App\Models\Laporan;
+use App\Models\MasterAlatDispersal;
 use App\Services\Risk\GridRiskService;
 use App\Services\Risk\MitigationService;
 use App\Services\Risk\ObservationPointService;
@@ -431,7 +432,9 @@ class StatistikController extends Controller
 
         $totalTitikTerpetakan = $totalIncidentsAll;
         $totalSelAktif = count($gridAgg);
-        $efektivitasDispersal = $totalIncidentsAll > 0 ? round(($totalHandledAll / $totalIncidentsAll) * 100, 1) : 100.0;
+        $efektivitasDispersal = $totalIncidentsAll > 0 ? round(($totalHandledAll / $totalIncidentsAll) * 100, 1) : null;
+
+        $alatDispersal = MasterAlatDispersal::query()->aktif()->orderBy('id')->get(['id', 'nama_alat']);
 
         return view('admin.statistik', compact(
             'tahun',
@@ -472,7 +475,8 @@ class StatistikController extends Controller
             'periodeFrom',
             'periodeTo',
             'bulanPertamaData',
-            'totalHandledAll'
+            'totalHandledAll',
+            'alatDispersal'
         ));
     }
 }
