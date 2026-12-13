@@ -343,6 +343,7 @@
     }
 
     renderMitigasi(standardCode);
+    renderAttractor(standardCode);
 
     // Update View Log Link
     const btnViewLog = document.getElementById('btnViewLog');
@@ -394,6 +395,43 @@
 
     const link = document.getElementById('btnCatatMitigasi');
     if (link) link.href = `${link.dataset.base}?catat_grid=${encodeURIComponent(code)}`;
+  }
+
+  // Attractor (F8). Isian pengguna ditulis lewat textContent, bukan innerHTML.
+  function renderAttractor(code) {
+    const list = document.getElementById('attractorDaftar');
+    const source = document.getElementById('attractorGridJson');
+    if (!list || !source) return;
+
+    const rows = JSON.parse(source.textContent)[code] || [];
+    document.getElementById('attractorBobot')?.classList.toggle('hidden', rows.length === 0);
+
+    const line = (tag, text, classes) => {
+      const el = document.createElement(tag);
+      el.className = classes;
+      el.textContent = text;
+      return el;
+    };
+    list.replaceChildren(...rows.map((row) => {
+      const item = document.createElement('li');
+      item.className = 'p-2 rounded-lg bg-purple-50 border border-purple-100 break-words';
+      item.append(
+        line('div', `${row.nama} · ${row.jenis}`, 'text-[11px] font-semibold text-slate-800'),
+        line('div', row.posisi, 'text-[10px] text-secondary'),
+      );
+      if (row.keterangan) item.append(line('div', row.keterangan, 'text-[10px] text-slate-700 mt-0.5'));
+      if (row.foto) {
+        const photo = line('a', 'Lihat foto', 'text-[10px] font-bold text-injourney-teal hover:underline');
+        photo.href = row.foto;
+        photo.target = '_blank';
+        photo.rel = 'noopener';
+        item.append(photo);
+      }
+      return item;
+    }));
+    if (rows.length === 0) {
+      list.append(line('li', 'Tidak ada attractor aktif di grid ini dan sekitarnya.', 'text-[11px] text-secondary'));
+    }
   }
 
   // Switcher tab peringkat: Top 10 Hotspot, 5 Coldspot, Burung Terbanyak
@@ -627,6 +665,13 @@
       const newHeatNote = doc.getElementById('heatmapFilterNote');
       const currHeatNote = document.getElementById('heatmapFilterNote');
       if (newHeatNote && currHeatNote) currHeatNote.innerHTML = newHeatNote.innerHTML;
+
+      // 6c. Update attractor (F8): status mengikuti akhir periode; pilihan tampil/sembunyi tetap
+      ['layerAttractor', 'attractorGridJson'].forEach((elementId) => {
+        const fresh = doc.getElementById(elementId);
+        const current = document.getElementById(elementId);
+        if (fresh && current) current.innerHTML = fresh.innerHTML;
+      });
 
       // 7. Update Table
       const newTable = doc.getElementById('tblGridAuditContainer');

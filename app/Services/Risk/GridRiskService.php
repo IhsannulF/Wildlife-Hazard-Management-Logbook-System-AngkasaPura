@@ -45,7 +45,7 @@ class GridRiskService
     public function scores(?CarbonInterface $from = null, ?CarbonInterface $to = null): array
     {
         $cells = GridCell::query()->get()->keyBy('grid');
-        $attractorGrids = $this->attractorGrids($to);
+        $attractorGrids = $this->attractorsByGrid($to);
 
         return $this->birdObservations($from, $to)
             ->groupBy('grid')
@@ -112,21 +112,22 @@ class GridRiskService
     }
 
     /**
-     * Grid yang dipengaruhi attractor aktif (FR-8.3): cakupan attractor dan 8 grid di sekelilingnya.
+     * Attractor aktif yang memengaruhi tiap grid (FR-8.3): cakupan attractor (`di_grid`) dan 8 grid di sekelilingnya.
      * Status dilihat pada akhir periode (paling lambat hari ini), sehingga attractor yang sudah ditangani
      * langsung berhenti menaikkan skor terkini, sedangkan periode lampau tetap memakai kondisi waktu itu.
      *
-     * @return array<string, true>
+     * @return array<string, list<array{attractor: Attractor, di_grid: bool}>>
      */
-    public function attractorGrids(?CarbonInterface $to = null): array
+    public function attractorsByGrid(?CarbonInterface $to = null): array
     {
         $today = CarbonImmutable::now(config('whms_risk.zona_waktu'));
         $date = $to !== null && $to->toDateString() < $today->toDateString() ? $to : $today;
 
         $grids = [];
-        foreach (Attractor::query()->aktifAntara($date, $date)->get(['id', 'cakupan_grid']) as $attractor) {
-            foreach ($attractor->cakupan_grid as $grid) {
-                $grids += array_fill_keys(GridCode::neighborhood($grid), true);
+        foreach (Attractor::query()->aktifAntara($date, $date)->orderBy('nama')->get() as $attractor) {
+            $affected = array_unique(array_merge(...array_map(GridCode::neighborhood(...), $attractor->cakupan_grid)));
+            foreach ($affected as $grid) {
+                $grids[$grid][] = ['attractor' => $attractor, 'di_grid' => in_array($grid, $attractor->cakupan_grid, true)];
             }
         }
 
@@ -136,7 +137,7 @@ class GridRiskService
     /**
      * Bobot tetap sama walau beberapa attractor bertumpuk di satu grid.
      *
-     * @param  array<string, true>  $attractorGrids  hasil attractorGrids()
+     * @param  array<string, list<array{attractor: Attractor, di_grid: bool}>>  $attractorGrids  hasil attractorsByGrid()
      */
     private static function attractorWeight(string $grid, array $attractorGrids): float
     {
@@ -155,7 +156,7 @@ class GridRiskService
     {
         $kernel = config('whms_risk.zonasi.heatmap');
         $thresholds = $this->thresholds();
-        $attractorGrids = $this->attractorGrids($to);
+        $attractorGrids = $this->attractorsByGrid($to);
 
         $sources = [];
         foreach ($scores as $grid => $score) {

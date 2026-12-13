@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attractor;
 use App\Models\DetailSatwa;
 use App\Models\GridCell;
 use App\Models\Laporan;
@@ -212,6 +213,17 @@ class StatistikController extends Controller
         // F7: status penanganan hotspot dan riwayat mitigasi per grid (memakai seluruh data, bukan hanya periode filter).
         $statusHotspot = $mitigation->gridStatuses(array_column($hotspotTop10, 'grid'));
         $mitigasiPerGrid = $mitigation->historiesByGrid();
+
+        // F8: attractor aktif pada akhir periode, untuk layer peta dan panel detail grid.
+        $attractorPerGrid = $gridRisk->attractorsByGrid($periodeTo);
+        $attractorAktif = collect($attractorPerGrid)->flatten(1)->pluck('attractor')->unique('id')->values();
+        $attractorPanel = array_map(fn (array $rows): array => array_map(fn (array $row): array => [
+            'nama' => $row['attractor']->nama,
+            'jenis' => Attractor::JENIS[$row['attractor']->jenis],
+            'posisi' => $row['di_grid'] ? 'Di grid ini' : 'Bersebelahan, di '.implode(', ', $row['attractor']->cakupan_grid),
+            'keterangan' => $row['attractor']->keterangan,
+            'foto' => $row['attractor']->foto ? route('admin.attractor.foto', $row['attractor']) : null,
+        ], $rows), $attractorPerGrid);
 
         // Heatmap mengikuti filter: hanya burung (risiko bird strike) dan hanya sel di zona terpilih.
         $heatmapKeterangan = 'Heatmap: risiko bird strike dari seluruh temuan burung pada periode ini.';
@@ -497,6 +509,9 @@ class StatistikController extends Controller
             'coldspotTop5',
             'statusHotspot',
             'mitigasiPerGrid',
+            'attractorPerGrid',
+            'attractorAktif',
+            'attractorPanel',
             'periodeLabel',
             'periodeDari',
             'periodeSampai',

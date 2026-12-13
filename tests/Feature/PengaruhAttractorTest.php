@@ -106,6 +106,29 @@ class PengaruhAttractorTest extends TestCase
         $this->assertSame($untilMarch['G-12'], $february['G-12']);
     }
 
+    public function test_layer_peta_dan_panel_grid_memuat_attractor_aktif_saja(): void
+    {
+        Attractor::factory()->aktif('2019-01-01')->create([
+            'nama' => '<b>Kolam</b> Uji',
+            'jenis' => 'wetland',
+            'cakupan_grid' => ['G-10'],
+            'foto' => 'uploads/attractor/uji.jpg',
+        ]);
+        Attractor::factory()->aktif('2019-01-01', '2019-02-01')->create(['nama' => 'Sawah Lama', 'cakupan_grid' => ['A-20']]);
+
+        $response = $this->actingAs(User::factory()->admin()->create())->get(route('admin.statistik'));
+
+        $panel = $response->viewData('attractorPanel');
+        $this->assertCount(9, $panel);
+        $this->assertSame('Di grid ini', $panel['G-10'][0]['posisi']);
+        $this->assertSame('Bersebelahan, di G-10', $panel['F-11'][0]['posisi']);
+        $this->assertStringContainsString('/storage/uploads/attractor/', $panel['G-10'][0]['foto']);
+        $response->assertSee('data-attractor-grid="G-10"', false);
+        $response->assertSee('&lt;b&gt;Kolam&lt;/b&gt; Uji', false);
+        $response->assertDontSee('<b>Kolam</b>', false);
+        $response->assertDontSee('Sawah Lama');
+    }
+
     public function test_peluang_bird_strike_tidak_dipengaruhi_attractor(): void
     {
         $this->createObservation('G-4');

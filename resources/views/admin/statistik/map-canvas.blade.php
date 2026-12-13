@@ -59,6 +59,11 @@
           <span class="material-symbols-outlined text-[15px] text-indigo-600 leading-none">visibility</span>
           <span>Titik P1–P9</span>
         </label>
+        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900 cursor-pointer select-none bg-card-bg px-2 py-1 rounded border border-border-subtle shadow-2xs transition-colors" title="Kotak ungu = grid attractor aktif; garis putus-putus = grid sekitar yang skornya ikut naik">
+          <input type="checkbox" id="toggleLayerAttractor" checked onchange="toggleGisLayer('layerAttractor', this.checked)" class="rounded text-injourney-teal focus:ring-injourney-teal text-xs w-3.5 h-3.5">
+          <span class="material-symbols-outlined text-[15px] text-purple-600 leading-none">water_drop</span>
+          <span>Attractor</span>
+        </label>
         <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-slate-900 cursor-pointer select-none bg-card-bg px-2 py-1 rounded border border-border-subtle shadow-2xs transition-colors">
           <input type="checkbox" id="toggleLayerFacilities" checked onchange="toggleGisLayer('layerFacilities', this.checked)" class="rounded text-injourney-teal focus:ring-injourney-teal text-xs w-3.5 h-3.5">
           <span class="material-symbols-outlined text-[15px] text-sky-600 leading-none">flight</span>
@@ -311,6 +316,21 @@
                 <!-- Isolated Parking Area (Row F, Col 4: x: 154.6, y: 302.1) -->
                 <rect x="144" y="291" width="21" height="21" rx="2" fill="url(#isolatedParkingPattern)" stroke="#EF4444" stroke-width="1" />
                 <text x="154.5" y="318" font-size="5.5" font-weight="800" fill="#EF4444" text-anchor="middle" font-family="'DM Sans', monospace">ISOLATED</text>
+              </g>
+
+              <!-- SUB-LAYER G: ATTRACTOR AKTIF (F8) — kotak ungu = cakupan, garis putus-putus = 8 grid sekitar yang ikut terpengaruh -->
+              <g id="layerAttractor" pointer-events="none">
+                @foreach($attractorPerGrid as $attractorGrid => $attractorRows)
+                  @php
+                    $attractorCell = \App\Support\GridCode::toCell($attractorGrid);
+                    $attractorDiGrid = in_array(true, array_column($attractorRows, 'di_grid'), true);
+                  @endphp
+                  <rect x="{{ round($x0 + $attractorCell['col'] * $cw, 2) }}" y="{{ round($y0 + $attractorCell['row'] * $rh, 2) }}" width="{{ round($cw, 2) }}" height="{{ round($rh, 2) }}" fill="#A855F7" fill-opacity="{{ $attractorDiGrid ? '0.4' : '0.14' }}" @if($attractorDiGrid) stroke="#7E22CE" stroke-width="2" @else stroke="#9333EA" stroke-width="1" stroke-dasharray="2,2.5" @endif data-attractor-grid="{{ $attractorGrid }}" />
+                @endforeach
+                @foreach($attractorAktif as $attractor)
+                  @php $attractorCell = \App\Support\GridCode::toCell($attractor->cakupan_grid[0]); @endphp
+                  <text x="{{ round($x0 + $attractorCell['col'] * $cw + 1, 2) }}" y="{{ round($y0 + ($attractorCell['row'] + 1) * $rh - 2.5, 2) }}" font-size="6.5" font-weight="900" fill="#6B21A8" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke" font-family="'DM Sans', sans-serif">{{ \Illuminate\Support\Str::limit($attractor->nama, 22) }}</text>
+                @endforeach
               </g>
 
               <!-- SUB-LAYER E: HOTSPOT BAHAYA SATWA LIAR & ANGKA LAPORAN JELAS -->
@@ -594,6 +614,10 @@
         <div class="flex items-center gap-1.5 pl-2 border-l border-border-subtle">
           <span class="w-5 h-1 rounded-full bg-cyan-400 ring-1 ring-slate-900"></span>
           <span class="text-slate-navy font-semibold text-[11px]">Rute Patroli Dispersal (CP1–CP6)</span>
+        </div>
+        <div class="flex items-center gap-1.5 pl-2 border-l border-border-subtle">
+          <span class="w-3 h-3 rounded-sm bg-purple-500/40 border-2 border-purple-700"></span>
+          <span class="text-slate-navy font-semibold text-[11px]">Attractor aktif (garis putus-putus = grid sekitar yang ikut naik)</span>
         </div>
         <details class="relative">
           <summary class="cursor-pointer text-[11px] font-semibold text-injourney-teal hover:underline list-none">Ubah ambang</summary>

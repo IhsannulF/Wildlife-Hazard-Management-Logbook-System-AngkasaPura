@@ -97,6 +97,19 @@
         <script id="mitigasiGridJson" type="application/json">@json((object) $mitigasiPerGrid)</script>
       </div>
 
+      <!-- Attractor aktif yang memengaruhi grid terpilih (F8); diisi oleh renderAttractor() -->
+      <div class="mt-2 p-3 rounded-xl border border-border-subtle bg-white">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-xs font-bold text-slate-navy" title="Status attractor pada akhir periode yang dipilih">Attractor di Sekitar Grid</span>
+          <span id="attractorBobot" class="hidden px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold whitespace-nowrap">Skor × {{ str_replace('.', ',', (string) config('whms_risk.zonasi.w_attractor')) }}</span>
+        </div>
+        <ul id="attractorDaftar" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto">
+          <li class="text-[11px] text-secondary">Tidak ada attractor aktif di grid ini dan sekitarnya.</li>
+        </ul>
+        <a href="{{ route('admin.attractor.index') }}" class="inline-block mt-2 text-[11px] font-bold text-injourney-teal hover:underline">Kelola attractor</a>
+        <script id="attractorGridJson" type="application/json">@json((object) $attractorPanel)</script>
+      </div>
+
       <!-- Quick Action Buttons -->
       <div class="flex items-center gap-2 pt-2 border-t border-border-subtle mt-2">
         <a id="btnViewLog" href="{{ route('admin.dashboard', ['search' => $selectedGrid['grid'] ?? '']) }}" class="flex-1 py-1.5 px-2.5 border border-border-subtle rounded-lg bg-card-bg hover:bg-surface-container-low text-on-surface text-xs font-semibold transition-colors text-center shadow-2xs">
