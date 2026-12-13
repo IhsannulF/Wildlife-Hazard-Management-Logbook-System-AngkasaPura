@@ -536,7 +536,7 @@ class DashboardController extends Controller
                 'author_role' => $authorRole,
                 'is_admin' => $t->user ? $t->user->role === 'admin' : false,
                 'created_at' => $t->created_at?->format('Y-m-d H:i:s'),
-                'created_at_human' => $t->created_at ? $t->created_at->translatedFormat('d M Y, H:i').' WIB' : '-',
+                'created_at_human' => $t->sentAtText(),
             ];
         }
 

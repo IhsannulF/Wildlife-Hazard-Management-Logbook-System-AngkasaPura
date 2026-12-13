@@ -173,7 +173,7 @@ class LaporanController extends Controller
         $kondisi_apron_opt = $this->getDropdownOpsi('kondisi_apron', ['Hidup', 'Mati', 'Tidak ditemukan']);
         $tindak_lanjut_opt = $this->getDropdownOpsi('tindak_lanjut', ['Telah ditangani', 'Belum ditangani']);
 
-        $satwa_list = JenisSatwa::orderByRaw('CASE WHEN id=1 THEN 1 WHEN id=2 THEN 2 WHEN id=6 THEN 3 WHEN id=9 THEN 4 WHEN id=10 THEN 5 WHEN id=8 THEN 6 ELSE 7 END, id ASC')->get();
+        $satwa_list = JenisSatwa::orderByRaw('CASE WHEN id=1 THEN 1 WHEN id=2 THEN 2 WHEN id=6 THEN 3 WHEN id=8 THEN 4 ELSE 5 END, id ASC')->get();
 
         $gridField = FormField::where('tipe', 'grid')->first();
         $gridmapImage = ($gridField && $gridField->gridmap_path) ? $gridField->gridmap_path : 'gridmap_injourney.jpeg';
@@ -906,7 +906,7 @@ class LaporanController extends Controller
                 'author_role' => $authorRole,
                 'is_admin' => $t->user ? $t->user->role === 'admin' : false,
                 'created_at' => $t->created_at?->format('Y-m-d H:i:s'),
-                'created_at_human' => $t->created_at ? $t->created_at->translatedFormat('d M Y, H:i').' WIB' : '-',
+                'created_at_human' => $t->sentAtText(),
             ];
         }
 

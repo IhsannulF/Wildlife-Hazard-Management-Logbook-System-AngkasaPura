@@ -68,7 +68,7 @@ class TanggapanController extends Controller
                     'kategori_tanggapan' => $tanggapan->kategori_tanggapan,
                     'isi' => $tanggapan->isi,
                     'created_at' => $tanggapan->created_at?->format('Y-m-d H:i:s'),
-                    'created_at_human' => $tanggapan->created_at?->translatedFormat('d M Y, H:i').' WIB',
+                    'created_at_human' => $tanggapan->sentAtText(),
                     'author_name' => $user->namalengkap ?: $user->username,
                     'author_role' => $user->role === 'admin' ? ($user->jabatan ?: 'Safety Manager') : ($user->jabatan ?: 'Petugas Lapangan'),
                     'is_admin' => $user->role === 'admin',

@@ -423,7 +423,7 @@ class ReportController extends Controller
             'persen_selesai' => $persenSelesai,
         ];
 
-        $exportTime = Carbon::now()->translatedFormat('d F Y H:i:s').' WIB';
+        $exportTime = Carbon::now(config('whms_risk.zona_waktu'))->translatedFormat('d F Y H:i:s').' WIB';
         $binary = $xlsxExportService->generate(
             $activeColumns,
             $rows,

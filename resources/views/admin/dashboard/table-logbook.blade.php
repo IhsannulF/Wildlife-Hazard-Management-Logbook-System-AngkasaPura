@@ -42,7 +42,7 @@
           @php
             $regId = $lap->no_laporan ?: ('WHM-' . ($lap->tanggal ? $lap->tanggal->format('Y') : date('Y')) . '-' . str_pad($lap->id, 4, '0', STR_PAD_LEFT));
             $tglFormatted = $lap->tanggal ? \Carbon\Carbon::parse($lap->tanggal)->translatedFormat('d M Y') : '-';
-            $jamFormatted = $lap->created_at ? $lap->created_at->format('H:i') . ' WIB' : '08:00 WIB';
+            $jamFormatted = $lap->observationTime() ? $lap->observationTime() . ' WIB' : '-';
             $officerName = $lap->nama_petugas ?: ($lap->user ? ($lap->user->namalengkap ?: $lap->user->username) : 'Petugas Sisi Udara');
             $officerInitials = strtoupper(substr($officerName, 0, 2));
             $unitName = $lap->unit_kerja ?: 'AMC Airside';

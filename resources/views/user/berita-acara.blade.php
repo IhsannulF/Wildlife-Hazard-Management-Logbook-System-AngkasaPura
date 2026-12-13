@@ -207,7 +207,7 @@
                   <div class="font-semibold text-slate-800">{{ $lap->tanggal->translatedFormat('d M Y') }}</div>
                   <div class="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
                     <span class="material-symbols-outlined text-xs text-slate-400">schedule</span>
-                    <span>{{ $lap->jam ? substr($lap->jam, 0, 5) . ' WIB' : ($lap->created_at ? $lap->created_at->format('H:i') . ' WIB' : '-') }}</span>
+                    <span>{{ $lap->observationTime() ? $lap->observationTime() . ' WIB' : '-' }}</span>
                   </div>
                 </td>
 

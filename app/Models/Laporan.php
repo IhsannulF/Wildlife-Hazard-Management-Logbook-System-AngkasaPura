@@ -116,6 +116,18 @@ class Laporan extends Model
         return sprintf('BA-WHMS/%s/%s/%s/%04d', $unitCode, $bulan, $tahun, $lastId);
     }
 
+    /**
+     * Jam pengamatan (WIB); laporan lama tanpa jam memakai waktu input yang dikonversi dari UTC.
+     */
+    public function observationTime(string $format = 'H:i'): ?string
+    {
+        if (! empty($this->jam)) {
+            return Carbon::parse($this->jam)->format($format);
+        }
+
+        return $this->created_at?->copy()->timezone(config('whms_risk.zona_waktu'))->format($format);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

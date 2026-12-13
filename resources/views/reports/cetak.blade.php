@@ -430,7 +430,7 @@
         <td>
           <div class="doc-footer">
             <p>Dicetak resmi via Wildlife Hazard Management System &bull; PT Angkasa Pura (Persero)</p>
-            <p>Dokumen Sah &bull; {{ date('d/m/Y H:i') }} WIB</p>
+            <p>Dokumen Sah &bull; {{ now(config('whms_risk.zona_waktu'))->format('d/m/Y H:i') }} WIB</p>
           </div>
         </td>
       </tr>
@@ -533,7 +533,7 @@
                 </div>
                 <div class="auth-content">
                   <p><strong>Nomor Registrasi:</strong> {{ $lap->no_laporan ?: \App\Models\Laporan::generateNoLaporan($lap->unit_kerja ?? 'AMC', $lap->tanggal?->format('Y-m-d'), $lap->id) }}</p>
-                  <p><strong>Waktu Terbit:</strong> {{ $lap->created_at ? $lap->created_at->format('d/m/Y H:i') : date('d/m/Y H:i') }} WIB</p>
+                  <p><strong>Waktu Terbit:</strong> {{ ($lap->created_at ?? now())->copy()->timezone(config('whms_risk.zona_waktu'))->format('d/m/Y H:i') }} WIB</p>
                   <p><strong>Status Validasi:</strong> <span class="auth-status {{ $lap->status === 'sudah' ? 'auth-verified' : 'auth-pending' }}">{{ $lap->status === 'sudah' ? 'Terverifikasi (Selesai Ditangani)' : 'Tercatat (Menunggu Verifikasi)' }}</span></p>
                   <p><strong>Klasifikasi Risiko:</strong> ICAO Level {{ ucfirst($lap->risk_level ?: 'Rendah') }} (Skor {{ $lap->risk_score ?: 1 }}/12)</p>
                 </div>
