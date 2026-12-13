@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Folder unggahan hanya berisi gambar: tolak skrip, termasuk double extension seperti foto.php.jpg
+    RewriteRule "^(?:storage|images)/.*\.(?:php\d*|phps|phtml?|pht|phar|inc|shtml?|cgi|pl|py|rb|sh|aspx?|jspx?|cfm|htaccess|x?html?|svgz?|m?js)(?:\W|$)" - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

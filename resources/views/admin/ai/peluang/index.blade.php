@@ -327,8 +327,57 @@
             </li>
           @endforeach
         </ol>
-        <p class="text-[11px] text-slate-500 mt-3">Narasi ringkasan Gemini tetap tersedia di halaman <a href="{{ route('admin.ai.prediksi.index') }}" class="text-injourney-teal font-semibold hover:underline">Prediksi Birdstrike</a>; angka peluang di halaman ini tidak memakai Gemini.</p>
+        <p class="text-[11px] text-slate-500 mt-3">Prediksi harian Gemini tetap tersedia di halaman <a href="{{ route('admin.ai.prediksi.index') }}" class="text-injourney-teal font-semibold hover:underline">Prediksi Birdstrike</a>; angka peluang di halaman ini tidak memakai Gemini.</p>
       </section>
+
+      <!-- 6. UJI BALIK BULANAN (FR-2.8) -->
+      <section class="bg-card-bg rounded-xl border border-border-subtle p-4 shadow-sm" id="ujiBalik">
+        <h2 class="text-sm font-bold text-slate-900 mb-2">Uji balik {{ $backtest ? 'bulan '.$backtest['bulan'] : 'bulanan' }}</h2>
+        @if($backtest)
+          @php $nilai = fn ($v, string $akhiran = ''): string => $v === null ? '–' : number_format((float) $v, 2, ',', '.').$akhiran; @endphp
+          <dl class="grid grid-cols-1 gap-1.5 text-xs">
+            <div class="flex justify-between gap-2"><dt class="text-slate-600">Kejadian diuji</dt><dd class="font-bold text-slate-900">{{ $backtest['kejadian_diuji'] }} dari {{ $backtest['jumlah_kejadian'] }}</dd></div>
+            <div class="flex justify-between gap-2"><dt class="text-slate-600">Kejadian di 10% grid teratas</dt><dd class="font-bold text-slate-900" data-metrik="top10">{{ $nilai($backtest['persen_top10'], '%') }}</dd></div>
+            <div class="flex justify-between gap-2"><dt class="text-slate-600">Median jeda alarm → kejadian</dt><dd class="font-bold text-slate-900">{{ $nilai($backtest['median_jeda_menit'], ' menit') }}</dd></div>
+            <div class="flex justify-between gap-2"><dt class="text-slate-600">Alarm palsu per jam</dt><dd class="font-bold text-slate-900">{{ $nilai($backtest['alarm_palsu_per_jam']) }}</dd></div>
+          </dl>
+          @if($backtest['jumlah_kejadian'] < 10)
+            <p class="text-[11px] text-amber-700 mt-2">Kejadian masih sedikit; metrik belum bisa dipakai untuk menyetel β atau ambang.</p>
+          @endif
+        @else
+          <p class="text-xs text-slate-600">Belum dijalankan. Otomatis tiap tanggal 1, atau jalankan <code class="text-[11px] bg-slate-100 px-1 rounded">php artisan birdstrike:uji-balik</code>.</p>
+        @endif
+      </section>
+
+      <!-- 7. NARASI RINGKAS (FR-2.7) -->
+      @unless($isSimulation)
+        <section class="bg-card-bg rounded-xl border border-border-subtle p-4 shadow-sm" id="narasiPeluang" data-url="{{ route('admin.ai.peluang.narasi') }}">
+          <h2 class="text-sm font-bold text-slate-900 mb-2 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-injourney-teal text-base">auto_awesome</span>
+            Narasi ringkas
+          </h2>
+          <p class="text-xs text-slate-700 leading-relaxed" data-narasi-teks>Menyusun narasi…</p>
+          <p class="text-[11px] text-slate-500 mt-2 hidden" data-narasi-sumber></p>
+        </section>
+        <script>
+          (() => {
+            const root = document.getElementById('narasiPeluang');
+            if (!root) { return; }
+            const teks = root.querySelector('[data-narasi-teks]');
+            const sumber = root.querySelector('[data-narasi-sumber]');
+            fetch(root.dataset.url, { headers: { Accept: 'application/json' } })
+              .then((res) => { if (!res.ok) { throw new Error(); } return res.json(); })
+              .then((data) => {
+                teks.textContent = data.teks;
+                sumber.textContent = data.sumber === 'gemini'
+                  ? 'Dirangkum Gemini dari angka rumus; peluang tidak dihitung oleh AI.'
+                  : 'Ringkasan otomatis dari angka rumus (Gemini tidak tersedia).';
+                sumber.classList.remove('hidden');
+              })
+              .catch(() => { teks.textContent = 'Narasi tidak dapat dimuat saat ini.'; });
+          })();
+        </script>
+      @endunless
     </div>
   </main>
 </body>

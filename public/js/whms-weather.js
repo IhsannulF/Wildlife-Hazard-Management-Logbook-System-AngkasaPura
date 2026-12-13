@@ -276,12 +276,30 @@ const WHMS_WEATHER = (() => {
     });
   }
 
+  /**
+   * Simpan cuaca terstruktur ke input tersembunyi form laporan (FR-4.3). Ikut terkirim online maupun
+   * lewat payload offline karena whms-offline.js membaca seluruh FormData.
+   */
+  function fillHiddenFields(entry) {
+    const values = {
+      cuaca_suhu_c: entry.data.temperature,
+      cuaca_kelembapan_persen: entry.data.humidity,
+      cuaca_angin_kmh: entry.data.windSpeed,
+      cuaca_kode: entry.data.weatherCode,
+    };
+    document.querySelectorAll('input[data-weather-field]').forEach((input) => {
+      const value = values[input.getAttribute('data-weather-field')];
+      input.value = typeof value === 'number' && isFinite(value) ? value : '';
+    });
+  }
+
   async function refresh(root, force = false) {
     setState(root, 'loading');
     try {
       const entry = await load(force);
       render(root, entry);
       autofillSelects(entry);
+      fillHiddenFields(entry);
       document.dispatchEvent(new CustomEvent('whms:weather', { detail: { ...entry, description: describe(entry.data.weatherCode) } }));
     } catch (e) {
       setText(root, 'error', e.message);

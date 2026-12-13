@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="whms-user" content="{{ auth()->id() }}" data-name="{{ auth()->user()?->namalengkap ?: auth()->user()?->username }}">
   <title>@yield('title', 'Admin — InJourney Airports')</title>
   <!-- Favicon InJourney Airports -->
   <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">

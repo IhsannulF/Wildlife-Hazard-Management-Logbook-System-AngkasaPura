@@ -8,6 +8,7 @@ const WHMS_OFFLINE = (() => {
   const DB_NAME = 'WHMS_Offline_DB';
   const DB_VERSION = 1;
   const STORE_NAME = 'pending_reports';
+  let isSyncing = false;
 
   // 1. Inisialisasi IndexedDB
   function openDB() {
@@ -42,14 +43,44 @@ const WHMS_OFFLINE = (() => {
     });
   }
 
+  // 2b. Akun yang membuka halaman ini; null bila halaman tidak memuat identitas akun
+  function currentUser() {
+    const meta = document.querySelector('meta[name="whms-user"]');
+    const id = meta?.getAttribute('content');
+    return id ? { id, name: meta.dataset.name || '' } : null;
+  }
+
+  // 2c. Saat akun di perangkat berganti, buang halaman tersimpan milik akun sebelumnya.
+  // Tanpa ini form offline bisa tampil atas nama petugas lama dan drafnya salah pemilik.
+  async function clearPagesOfPreviousUser() {
+    const user = currentUser();
+    if (!user || !('caches' in window) || localStorage.getItem('whms_user_id') === user.id) return;
+
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) {
+        const path = new URL(request.url).pathname;
+        if (path === '/offline' || request.url === window.location.href) continue;
+        const response = await cache.match(request);
+        if (response?.headers.get('Content-Type')?.includes('text/html')) {
+          await cache.delete(request);
+        }
+      }
+    }
+    localStorage.setItem('whms_user_id', user.id);
+  }
+
   // 3. Simpan Laporan ke IndexedDB
   async function saveDraft(reportData) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
+      const owner = currentUser();
 
       const record = {
+        owner_id: owner?.id ?? null,
+        owner_name: owner?.name ?? '',
         offline_sync_id: reportData.offline_sync_id || generateUUID(),
         created_at: new Date().toISOString(),
         status: 'pending',
@@ -80,6 +111,22 @@ const WHMS_OFFLINE = (() => {
     });
   }
 
+  // 4b. Pisahkan draf akun ini dari draf akun lain; draf lama tanpa catatan pemilik tetap boleh diproses
+  async function getDraftsByOwner() {
+    const userId = currentUser()?.id;
+    const mine = [];
+    const others = [];
+    for (const draft of await getAllDrafts()) {
+      (draft.owner_id == null || draft.owner_id === userId ? mine : others).push(draft);
+    }
+    return { mine, others };
+  }
+
+  function describeForeignDrafts(others) {
+    const names = [...new Set(others.map((draft) => draft.owner_name).filter(Boolean))].join(', ');
+    return `${others.length} draf milik akun lain${names ? ` (${names})` : ''}`;
+  }
+
   // 5. Hapus Draf Berdasarkan offline_sync_id
   async function deleteDraft(offlineSyncId) {
     const db = await openDB();
@@ -95,11 +142,94 @@ const WHMS_OFFLINE = (() => {
     });
   }
 
+  // 5b. Simpan alasan penolakan server pada draf (dilewati bila draf sudah dihapus)
+  async function markDraftRejected(offlineSyncId, reason) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.get(offlineSyncId);
+      request.onsuccess = () => {
+        if (request.result) {
+          store.put({ ...request.result, rejected_reason: reason });
+        }
+      };
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  // 5c. Tampilkan daftar draf beserta alasan penolakan dan tombol hapus
+  async function renderDraftList() {
+    const list = document.getElementById('daftarDrafOffline');
+    const template = document.getElementById('templateDrafOffline');
+    if (!list || !template) return;
+
+    const { mine: drafts, others } = await getDraftsByOwner();
+    const foreignNote = document.getElementById('drafOfflineAkunLain');
+    if (foreignNote) {
+      foreignNote.textContent = `${describeForeignDrafts(others)} tersimpan di perangkat ini. Hanya akun tersebut yang dapat mengirim atau menghapusnya.`;
+      foreignNote.classList.toggle('hidden', others.length === 0);
+    }
+    drafts.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+
+    list.replaceChildren(...drafts.map((draft) => {
+      const item = template.content.cloneNode(true);
+      const part = (name) => item.querySelector(`[data-draf="${name}"]`);
+      const officer = draft.payload?.nama_petugas || 'Petugas tidak diisi';
+      const savedAt = new Date(draft.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+
+      part('ringkasan').textContent = draft.summary;
+      part('info').textContent = `${officer} · disimpan ${savedAt} · ${draft.photos?.length || 0} foto`;
+      if (draft.rejected_reason) {
+        part('alasan').textContent = `Ditolak server: ${draft.rejected_reason}`;
+        part('alasan').classList.remove('hidden');
+      }
+      part('hapus').setAttribute('aria-label', `Hapus ${draft.summary}`);
+      part('hapus').addEventListener('click', () => confirmDeleteDraft(draft));
+
+      return item;
+    }));
+
+    list.classList.toggle('hidden', drafts.length === 0);
+    document.getElementById('drafOfflineKosong')?.classList.toggle('hidden', drafts.length > 0);
+  }
+
+  async function confirmDeleteDraft(draft) {
+    if (isSyncing) {
+      alert('Sinkronisasi sedang berjalan. Tunggu sampai selesai sebelum menghapus draf.');
+      return;
+    }
+    if (!confirm(`Hapus draf ini?\n\n${draft.summary}\n\nLaporan ini belum terkirim ke server dan tidak dapat dikembalikan.`)) {
+      return;
+    }
+
+    try {
+      await deleteDraft(draft.offline_sync_id);
+      await renderDraftList();
+    } catch (err) {
+      console.error('Gagal menghapus draf offline:', err);
+      alert('Draf gagal dihapus. Silakan coba lagi.');
+    }
+  }
+
+  async function showDraftList() {
+    const dialog = document.getElementById('dialogDrafOffline');
+    if (!dialog) return;
+
+    try {
+      await renderDraftList();
+      if (!dialog.open) dialog.showModal();
+    } catch (err) {
+      console.error('Gagal membaca draf offline:', err);
+      alert('Daftar draf offline tidak dapat dibaca di perangkat ini.');
+    }
+  }
+
   // 6. Hitung Jumlah Draf
   async function countDrafts() {
     try {
-      const drafts = await getAllDrafts();
-      return drafts.length;
+      return (await getDraftsByOwner()).mine.length;
     } catch (e) {
       console.warn('Gagal menghitung draf offline:', e);
       return 0;
@@ -119,14 +249,15 @@ const WHMS_OFFLINE = (() => {
       }
     });
 
-    const syncWidget = document.getElementById('whms-offline-sync-widget');
-    if (syncWidget) {
-      if (count > 0) {
-        syncWidget.classList.remove('hidden');
-      } else {
-        syncWidget.classList.add('hidden');
-      }
+    const foreignNote = document.getElementById('whms-foreign-drafts');
+    const others = foreignNote ? (await getDraftsByOwner().catch(() => ({ others: [] }))).others : [];
+    if (foreignNote) {
+      foreignNote.textContent = describeForeignDrafts(others);
+      foreignNote.classList.toggle('hidden', others.length === 0);
     }
+    document.getElementById('whms-sync-btn')?.classList.toggle('hidden', count === 0);
+    document.getElementById('whms-own-drafts')?.classList.toggle('hidden', count === 0);
+    document.getElementById('whms-offline-sync-widget')?.classList.toggle('hidden', count === 0 && others.length === 0);
 
     const dashboardBanner = document.getElementById('dashboardOfflineSyncBanner');
     if (dashboardBanner) {
@@ -173,14 +304,25 @@ const WHMS_OFFLINE = (() => {
     }, 5000);
   }
 
-  // 9. Sinkronisasi Seluruh Draf ke Server API
+  // 9. Sinkronisasi Seluruh Draf ke Server API (satu proses dalam satu waktu)
   async function syncAllDrafts(options = {}) {
+    if (isSyncing) return { success: false, synced: 0 };
+
+    isSyncing = true;
+    try {
+      return await sendAllDrafts(options);
+    } finally {
+      isSyncing = false;
+    }
+  }
+
+  async function sendAllDrafts(options = {}) {
     if (!navigator.onLine) {
       showNotification('Gagal sinkronisasi: Perangkat Anda masih dalam mode offline.', 'warning');
       return { success: false, synced: 0 };
     }
 
-    const drafts = await getAllDrafts();
+    const { mine: drafts } = await getDraftsByOwner();
     if (drafts.length === 0) {
       showNotification('Tidak ada antrean draf laporan offline yang perlu disinkronkan.', 'warning');
       return { success: true, synced: 0 };
@@ -193,6 +335,9 @@ const WHMS_OFFLINE = (() => {
 
     let successCount = 0;
     let failCount = 0;
+    let rejectedCount = 0;
+    let rejectedMessage = '';
+    let accountChanged = false;
 
     const syncBtn = document.getElementById('whms-sync-btn');
     if (syncBtn) {
@@ -207,6 +352,7 @@ const WHMS_OFFLINE = (() => {
       try {
         const payload = {
           offline_sync_id: draft.offline_sync_id,
+          owner_id: draft.owner_id ?? null,
           payload: draft.payload,
           photos: draft.photos,
           signature: draft.signature,
@@ -231,6 +377,18 @@ const WHMS_OFFLINE = (() => {
           } else {
             failCount++;
           }
+        } else if (response.status === 409) {
+          // Akun yang login sudah berganti (mis. lewat tab lain): hentikan, draf tetap aman di perangkat.
+          accountChanged = true;
+          failCount++;
+          break;
+        } else if (response.status === 422) {
+          // Ditolak validasi server: draf tetap disimpan, tetapi mengulang tanpa perbaikan tidak akan berhasil.
+          const result = await response.json().catch(() => ({}));
+          rejectedMessage = result.message || 'Data laporan tidak valid.';
+          rejectedCount++;
+          failCount++;
+          await markDraftRejected(draft.offline_sync_id, rejectedMessage);
         } else {
           failCount++;
         }
@@ -258,7 +416,13 @@ const WHMS_OFFLINE = (() => {
       }
     }
 
-    if (failCount > 0) {
+    if (accountChanged) {
+      showNotification('Akun yang login sudah berganti. Muat ulang halaman; draf tetap tersimpan untuk akun pembuatnya.', 'error');
+    } else if (rejectedCount > 0) {
+      const reason = document.createElement('span');
+      reason.textContent = rejectedMessage;
+      showNotification(`${rejectedCount} draf ditolak server: ${reason.innerHTML} Tekan "Lihat" pada kotak draf untuk memeriksanya.`, 'error');
+    } else if (failCount > 0) {
       showNotification(`${failCount} draf gagal disinkronkan. Akan dicoba lagi saat koneksi lebih stabil.`, 'warning');
     }
 
@@ -307,7 +471,7 @@ const WHMS_OFFLINE = (() => {
     document.addEventListener('DOMContentLoaded', () => {
       updateConnectionUI();
       updateDraftCounterUI();
-      initFormInterceptor();
+      clearPagesOfPreviousUser().catch((err) => console.warn('Gagal membersihkan halaman akun sebelumnya:', err));
     });
 
     // Registrasi Service Worker jika didukung browser
@@ -324,118 +488,6 @@ const WHMS_OFFLINE = (() => {
     }
   }
 
-  // 11. Helper file to Base64
-  function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = (e) => reject(e);
-      reader.readAsDataURL(file);
-    });
-  }
-
-  // 12. Form Interceptor untuk Form Pelaporan (/laporan/create)
-  function initFormInterceptor() {
-    const form = document.querySelector('form[action*="/laporan"]');
-    if (!form) return;
-
-    // Tambahkan tombol simpan draf offline manual jika diperlukan
-    const actionContainer = form.querySelector('.flex.justify-end, .flex.gap-3, button[type="submit"]')?.parentElement;
-    if (actionContainer && !document.getElementById('btn-save-offline-draft')) {
-      const offlineBtn = document.createElement('button');
-      offlineBtn.id = 'btn-save-offline-draft';
-      offlineBtn.type = 'button';
-      offlineBtn.className = 'px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-semibold transition-all inline-flex items-center gap-1.5 shadow-sm mr-2';
-      offlineBtn.innerHTML = `
-        <span class="material-symbols-outlined text-base">save</span>
-        Simpan Draf Offline
-      `;
-      offlineBtn.addEventListener('click', () => handleOfflineFormSave(form, true));
-      actionContainer.insertBefore(offlineBtn, actionContainer.firstChild);
-    }
-
-    form.addEventListener('submit', async function (e) {
-      // Jika offline, tangkap submit dan alihkan ke IndexedDB
-      if (!navigator.onLine) {
-        e.preventDefault();
-        await handleOfflineFormSave(form, false);
-      }
-    });
-  }
-
-  // Handler simpan form ke IndexedDB
-  async function handleOfflineFormSave(form, isManual = false) {
-    try {
-      const submitBtn = form.querySelector('button[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
-
-      const formData = new FormData(form);
-      const payloadObj = {};
-      const photos = [];
-
-      // Ekstrak data teks & nested form
-      for (const [key, value] of formData.entries()) {
-        if (value instanceof File) {
-          if (value.size > 0) {
-            const base64Data = await fileToBase64(value);
-            photos.push({
-              field_name: key,
-              name: value.name,
-              type: value.type,
-              size: value.size,
-              data: base64Data
-            });
-          }
-        } else {
-          payloadObj[key] = value;
-        }
-      }
-
-      // Ambil tanda tangan dari canvas jika ada
-      let signatureData = payloadObj['tanda_tangan'] || null;
-      const signatureCanvas = document.querySelector('canvas#signaturePad, canvas.signature-pad, canvas');
-      if (!signatureData && signatureCanvas) {
-        try {
-          signatureData = signatureCanvas.toDataURL('image/png');
-        } catch (e) {
-          console.warn('Gagal membaca canvas signature:', e);
-        }
-      }
-
-      const syncId = generateUUID();
-      const grid = payloadObj['grid_lokasi'] || payloadObj['lokasi_grid'] || '-';
-      const tgl = payloadObj['tanggal'] || new Date().toISOString().split('T')[0];
-      const summary = `Pelaporan Offline (${tgl}) — Grid ${grid}`;
-
-      await saveDraft({
-        offline_sync_id: syncId,
-        summary: summary,
-        payload: payloadObj,
-        photos: photos,
-        signature: signatureData
-      });
-
-      showNotification('Laporan berhasil disimpan ke Draf Offline IndexedDB!', 'success');
-
-      // Tampilkan konfirmasi dialog
-      alert('Mode Offline: Laporan telah diamankan di penyimpanan lokal perangkat. Begitu sinyal internet kembali tersedia, Anda dapat menekan tombol "Sinkronkan Sekarang" di navbar/dashboard.');
-
-      // Reset form
-      form.reset();
-      if (signatureCanvas && typeof window.clearSignature === 'function') {
-        window.clearSignature();
-      }
-
-      if (submitBtn) submitBtn.disabled = false;
-      await updateDraftCounterUI();
-    } catch (err) {
-      console.error('Gagal menyimpan draf offline:', err);
-      alert('Terjadi kesalahan saat menyimpan draf offline: ' + err.message);
-      const submitBtn = form.querySelector('button[type="submit"]');
-      if (submitBtn) submitBtn.disabled = false;
-    }
-  }
-
   // Jalankan inisialisasi awal
   init();
 
@@ -443,6 +495,7 @@ const WHMS_OFFLINE = (() => {
     saveDraft,
     getAllDrafts,
     deleteDraft,
+    showDraftList,
     countDrafts,
     syncAllDrafts,
     updateDraftCounterUI,

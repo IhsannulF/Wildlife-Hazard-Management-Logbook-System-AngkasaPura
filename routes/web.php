@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\StatistikController as AdminStatistikController;
 use App\Http\Controllers\Admin\TitikPengamatanController as AdminTitikPengamatanController;
 use App\Http\Controllers\AiIdentifikasiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FotoBuktiController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\TanggapanController;
 use App\Http\Controllers\TindakanPengusiranController;
@@ -54,6 +55,13 @@ Route::middleware(['auth', 'role:pegawai'])->group(function () {
 // Rute Detail & Cetak Laporan (Pegawai & Admin)
 Route::middleware(['auth', 'role:pegawai,admin'])->group(function () {
     Route::get('/laporan/{id}/detail', [LaporanController::class, 'detail'])->name('laporan.detail.user');
+
+    // Foto bukti di disk privat; URL dipertahankan sama dengan saat masih di folder publik
+    Route::get('/storage/uploads/{tipe}/{namaFile}', FotoBuktiController::class)
+        ->whereIn('tipe', ['satwa', 'extra'])
+        ->where('namaFile', '[A-Za-z0-9_.-]+')
+        ->name('foto-bukti.show');
+
     Route::get('/laporan/{id}/cetak', [AdminReportController::class, 'cetak'])->name('laporan.cetak');
     Route::get('/laporan/{id}/pdf', [AdminReportController::class, 'downloadPdf'])->name('laporan.pdf');
     Route::post('/laporan/{id}/tanggapan', [TanggapanController::class, 'store'])->name('laporan.tanggapan.store');
@@ -146,6 +154,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
         // PRD v2.1 F0: Log Pengusiran & Master Alat Dispersal
         Route::get('/peluang', [AdminPeluangBirdstrikeController::class, 'index'])->name('peluang.index');
+        Route::get('/peluang/narasi', [AdminPeluangBirdstrikeController::class, 'narasi'])->name('peluang.narasi');
 
         Route::get('/pengusiran', [AdminPengusiranController::class, 'index'])->name('pengusiran.index');
         Route::post('/pengusiran/alat', [AdminPengusiranController::class, 'storeAlat'])->name('pengusiran.alat.store');

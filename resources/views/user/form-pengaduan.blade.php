@@ -122,6 +122,9 @@
         </div>
 
         @include('partials.weather-widget', ['class' => 'mb-5 !bg-slate-50/60'])
+        @foreach(['cuaca_suhu_c', 'cuaca_kelembapan_persen', 'cuaca_angin_kmh', 'cuaca_kode'] as $weatherField)
+          <input type="hidden" name="{{ $weatherField }}" value="{{ old($weatherField) }}" data-weather-field="{{ $weatherField }}">
+        @endforeach
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
           @if($fc['nama_petugas']['aktif'])
@@ -1104,9 +1107,18 @@
     }
   }
 
+  // Nama latin dan sumber AI hanya berlaku untuk satwa hasil identifikasi, bukan untuk pilihan berikutnya.
+  // Input tersembunyi tidak ikut dikosongkan oleh form.reset().
+  function resetIdentitasAi() {
+    document.getElementById('aiInputNamaLatin').value = '';
+    document.getElementById('aiInputSumberIdentifikasi').value = 'manual';
+  }
+
   function pilihBurungByNama(nama) {
     const item = listBurungMaster.find(b => b.nama === nama);
     if (!item) return;
+
+    resetIdentitasAi();
 
     const inputHidden = document.getElementById('selectJenisBurung');
     if (inputHidden) inputHidden.value = item.nama;
@@ -1359,7 +1371,7 @@
                         listBurungMaster.find(b => b.nama.toLowerCase().includes(localName.toLowerCase()));
 
     if (matchedItem) {
-      pilihBurung(matchedItem);
+      pilihBurungByNama(matchedItem.nama);
     } else {
       // Unlisted animal: set direct value
       document.getElementById('selectJenisBurung').value = localName;
@@ -1508,8 +1520,22 @@
   }
 
   // ── Mekanisme Simpan Draf Offline (IndexedDB) ──
+  // Satu-satunya penyimpan draf untuk form ini; klik ganda tidak boleh menghasilkan dua draf.
+  let sedangMenyimpanDraf = false;
+
   async function simpanKeDrafOffline(e) {
     if (e) e.preventDefault();
+    if (sedangMenyimpanDraf) return;
+
+    sedangMenyimpanDraf = true;
+    try {
+      await prosesSimpanDrafOffline();
+    } finally {
+      sedangMenyimpanDraf = false;
+    }
+  }
+
+  async function prosesSimpanDrafOffline() {
 
     const jenisBurung = document.getElementById('selectJenisBurung');
     if (jenisBurung && !jenisBurung.value.trim()) {
@@ -1599,6 +1625,8 @@
       form.reset();
       signaturePad.clear();
       document.getElementById('tanda_tangan').value = '';
+      resetIdentitasAi();
+      document.getElementById('aiIdentifikasiId').value = '';
       if (typeof hapusFotoBurung === 'function') hapusFotoBurung();
     } catch (err) {
       console.error('Gagal menyimpan draf offline:', err);

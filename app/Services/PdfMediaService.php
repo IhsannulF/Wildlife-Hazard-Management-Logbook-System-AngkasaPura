@@ -127,7 +127,8 @@ class PdfMediaService
      */
     public function resolveFotoPath(FotoLaporan $foto): ?string
     {
-        $disk = Storage::disk('public');
+        // Disk publik tetap diperiksa untuk foto lama yang belum dipindahkan (foto:pindah-privat).
+        $disks = [Storage::disk(FotoLaporan::DISK), Storage::disk('public')];
         $candidates = [];
 
         if (! empty($foto->foto_path)) {
@@ -149,10 +150,12 @@ class PdfMediaService
         }
 
         foreach (array_unique($candidates) as $relativePath) {
-            if ($disk->exists($relativePath)) {
-                $fullPath = $disk->path($relativePath);
-                if (is_file($fullPath) && is_readable($fullPath)) {
-                    return $fullPath;
+            foreach ($disks as $disk) {
+                if ($disk->exists($relativePath)) {
+                    $fullPath = $disk->path($relativePath);
+                    if (is_file($fullPath) && is_readable($fullPath)) {
+                        return $fullPath;
+                    }
                 }
             }
 

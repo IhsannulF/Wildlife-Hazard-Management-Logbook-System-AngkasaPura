@@ -1,4 +1,4 @@
-const CACHE_NAME = 'whms-v2.0';
+const CACHE_NAME = 'whms-v2.0.2';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [
@@ -56,6 +56,11 @@ self.addEventListener('fetch', (event) => {
 
   // Jangan tangani API internal sync atau upload dinamis
   if (url.pathname.includes('/sync-offline') || url.pathname.includes('/logout')) {
+    return;
+  }
+
+  // Foto bukti hanya untuk pengguna yang login: jangan simpan di cache perangkat
+  if (url.pathname.startsWith('/storage/uploads/')) {
     return;
   }
 

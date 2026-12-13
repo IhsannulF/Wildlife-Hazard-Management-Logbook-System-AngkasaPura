@@ -72,6 +72,43 @@ class PencatatanDataPrediksiTest extends TestCase
         ]);
     }
 
+    public function test_laporan_menyimpan_cuaca_terstruktur_dari_widget(): void
+    {
+        $pegawai = User::factory()->create();
+
+        $this->actingAs($pegawai)->post(route('laporan.store'), $this->laporanPayload([
+            'cuaca_suhu_c' => '31.4',
+            'cuaca_kelembapan_persen' => '78',
+            'cuaca_angin_kmh' => '12.6',
+            'cuaca_kode' => '61',
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('laporan', [
+            'user_id' => $pegawai->id,
+            'cuaca_suhu_c' => 31.4,
+            'cuaca_kelembapan_persen' => 78,
+            'cuaca_angin_kmh' => 12.6,
+            'cuaca_kode' => 61,
+        ]);
+    }
+
+    public function test_laporan_dengan_cuaca_manual_atau_tidak_valid_tetap_tersimpan(): void
+    {
+        $pegawai = User::factory()->create();
+
+        $this->actingAs($pegawai)->post(route('laporan.store'), $this->laporanPayload([
+            'cuaca_suhu_c' => '',
+            'cuaca_kelembapan_persen' => '900',
+            'cuaca_angin_kmh' => 'abc',
+        ]))->assertSessionHasNoErrors();
+
+        $laporan = Laporan::where('user_id', $pegawai->id)->sole();
+        $this->assertNull($laporan->cuaca_suhu_c);
+        $this->assertNull($laporan->cuaca_kelembapan_persen);
+        $this->assertNull($laporan->cuaca_angin_kmh);
+        $this->assertNull($laporan->cuaca_kode);
+    }
+
     public function test_laporan_tanpa_alat_pengusiran_tidak_membuat_log_pengusiran(): void
     {
         $pegawai = User::factory()->create();

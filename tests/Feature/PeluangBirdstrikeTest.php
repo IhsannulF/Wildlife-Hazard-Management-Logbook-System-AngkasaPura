@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\CuacaSnapshot;
 use App\Models\DetailSatwa;
+use App\Models\HistoriBirdstrike;
 use App\Models\KepadatanPenerbangan;
 use App\Models\Laporan;
 use App\Models\MasterAlatDispersal;
+use App\Models\Pengaturan;
 use App\Models\PrediksiRisikoSlot;
 use App\Models\TindakanPengusiran;
 use App\Models\User;
+use App\Services\Risk\BirdstrikeBacktestService;
 use App\Services\Risk\BirdstrikeProbabilityService;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -254,6 +257,108 @@ class PeluangBirdstrikeTest extends TestCase
         $response->assertSee('data-aksi="patroli"', false);
         $response->assertSee('Koordinasi ATC untuk runway inspection');
         Http::assertNothingSent();
+    }
+
+    public function test_narasi_memakai_gemini_dengan_angka_dari_rumus(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2019-03-10 06:40', config('whms_risk.zona_waktu')));
+        $this->createObservation('G-4', 'Burung Layang-layang Api', 6, '06:30');
+        app(BirdstrikeProbabilityService::class)->refresh();
+        config(['services.gemini.key' => 'test_key']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [['content' => ['parts' => [['text' => json_encode(['narasi' => 'Prioritaskan Grid G-4 dekat RWY 10.'])]]]]],
+        ])]);
+
+        $response = $this->actingAs(User::factory()->admin()->create())->getJson(route('admin.ai.peluang.narasi'));
+
+        $response->assertOk()->assertJson(['teks' => 'Prioritaskan Grid G-4 dekat RWY 10.', 'sumber' => 'gemini']);
+        Http::assertSent(function ($request): bool {
+            $prompt = $request['contents'][0]['parts'][0]['text'];
+
+            return str_contains($prompt, '"grid":"G-4"') && str_contains($prompt, '"kategori":"tinggi"');
+        });
+    }
+
+    public function test_narasi_memakai_template_bila_gemini_gagal(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2019-03-10 06:40', config('whms_risk.zona_waktu')));
+        $this->createObservation('G-4', 'Burung Layang-layang Api', 6, '06:30');
+        app(BirdstrikeProbabilityService::class)->refresh();
+        config(['services.gemini.key' => 'test_key']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'quota']], 400)]);
+
+        $response = $this->actingAs(User::factory()->admin()->create())->getJson(route('admin.ai.peluang.narasi'));
+
+        $response->assertOk()->assertJson(['sumber' => 'template']);
+        $this->assertStringContainsString('Grid G-4', $response->json('teks'));
+    }
+
+    public function test_narasi_tanpa_kunci_gemini_tidak_memanggil_api(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2019-03-10 06:40', config('whms_risk.zona_waktu')));
+        $this->createObservation('G-4', 'Burung Layang-layang Api', 6, '06:30');
+        app(BirdstrikeProbabilityService::class)->refresh();
+        config(['services.gemini.key' => '']);
+
+        $this->actingAs(User::factory()->admin()->create())->getJson(route('admin.ai.peluang.narasi'))
+            ->assertOk()->assertJson(['sumber' => 'template']);
+        Http::assertNothingSent();
+    }
+
+    public function test_pegawai_tidak_bisa_meminta_narasi(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'pegawai']))
+            ->getJson(route('admin.ai.peluang.narasi'))
+            ->assertForbidden();
+    }
+
+    public function test_uji_balik_menghitung_peringkat_dan_jeda_alarm_kejadian(): void
+    {
+        $this->createObservation('G-4', 'Burung Layang-layang Api', 6, '06:30');
+        HistoriBirdstrike::factory()->create(['tanggal_kejadian' => '2019-03-10', 'jam_kejadian' => '06:50', 'grid' => 'G-4']);
+
+        $result = app(BirdstrikeBacktestService::class)->run(CarbonImmutable::parse('2019-03-01'), 1440);
+
+        $this->assertSame(1, $result['kejadian_diuji']);
+        $this->assertSame(100.0, $result['persen_top10']);
+        $this->assertSame(20.0, $result['median_jeda_menit']);
+        $this->assertSame(0, $result['alarm_palsu']);
+        Http::assertNothingSent();
+    }
+
+    public function test_uji_balik_menghitung_alarm_palsu_dan_melewati_kejadian_tanpa_grid(): void
+    {
+        $this->createObservation('G-4', 'Burung Layang-layang Api', 20, '11:50', '2019-03-11');
+        HistoriBirdstrike::factory()->create(['tanggal_kejadian' => '2019-03-20', 'jam_kejadian' => '09:00', 'grid' => null]);
+
+        $result = app(BirdstrikeBacktestService::class)->run(CarbonImmutable::parse('2019-03-01'), 720);
+
+        $this->assertSame(1, $result['alarm_palsu']);
+        $this->assertSame(744.0, $result['jam_diuji']);
+        $this->assertSame(1, $result['kejadian_dilewati']);
+        $this->assertNull($result['persen_top10']);
+        $this->assertNull($result['median_jeda_menit']);
+    }
+
+    public function test_perintah_uji_balik_menyimpan_hasil_dan_tampil_di_halaman_peluang(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2019-03-10 06:40', config('whms_risk.zona_waktu')));
+        $this->createObservation('G-4', 'Burung Layang-layang Api', 6, '06:30');
+        HistoriBirdstrike::factory()->create(['tanggal_kejadian' => '2019-03-10', 'jam_kejadian' => '06:50', 'grid' => 'G-4']);
+        Pengaturan::query()->where('kunci', 'like', Pengaturan::UJI_BALIK_PREFIX.'%')->delete();
+
+        $this->artisan('birdstrike:uji-balik', ['bulan' => '2019-03', '--langkah' => 1440])->assertSuccessful();
+
+        $this->assertEquals(100, Pengaturan::value(Pengaturan::UJI_BALIK_PREFIX.'2019-03')['persen_top10']);
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.ai.peluang.index'))
+            ->assertOk()
+            ->assertSee('Uji balik bulan 2019-03')
+            ->assertSee('data-metrik="top10">100,00%', false);
+    }
+
+    public function test_perintah_uji_balik_menolak_format_bulan_salah(): void
+    {
+        $this->artisan('birdstrike:uji-balik', ['bulan' => '03-2019'])->assertExitCode(Command::INVALID);
     }
 
     public function test_simulasi_waktu_lampau_tidak_mengubah_hasil_tersimpan(): void

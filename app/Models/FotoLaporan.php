@@ -20,6 +20,11 @@ class FotoLaporan extends Model
 {
     use HasFactory;
 
+    /**
+     * Disk privat; foto hanya bisa dibuka lewat FotoBuktiController setelah login.
+     */
+    public const DISK = 'local';
+
     protected $table = 'foto_laporan';
 
     protected $fillable = [
