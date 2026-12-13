@@ -87,11 +87,7 @@ class DashboardController extends Controller
         $peringatanKualitasData = $dataQuality->warnings();
 
         $query = Laporan::with(['user', 'detailSatwa.fotoLaporan', 'fotoLaporan', 'tanggapan'])
-            ->orderByRaw("CASE WHEN status = 'belum' OR status IS NULL THEN 0 ELSE 1 END")
-            ->orderByRaw("CASE risk_level WHEN 'kritis' THEN 1 WHEN 'tinggi' THEN 2 WHEN 'sedang' THEN 3 ELSE 4 END")
-            ->orderBy('risk_score', 'desc')
-            ->orderBy('tanggal', 'desc')
-            ->orderBy('id', 'desc');
+            ->orderByHandlingPriority();
 
         if (! empty($search) && is_scalar($search)) {
             $this->applySearchFilter($query, (string) $search);
@@ -280,11 +276,7 @@ class DashboardController extends Controller
         $pctMamalia = $totalSatwa > 0 ? max(0, 100 - ($pctBurung + $pctReptil)) : 0;
 
         $query = Laporan::with(['user', 'detailSatwa.fotoLaporan', 'fotoLaporan', 'tanggapan'])
-            ->orderByRaw("CASE WHEN status = 'belum' OR status IS NULL THEN 0 ELSE 1 END")
-            ->orderByRaw("CASE risk_level WHEN 'kritis' THEN 1 WHEN 'tinggi' THEN 2 WHEN 'sedang' THEN 3 ELSE 4 END")
-            ->orderBy('risk_score', 'desc')
-            ->orderBy('tanggal', 'desc')
-            ->orderBy('id', 'desc');
+            ->orderByHandlingPriority();
 
         if (! empty($search) && is_scalar($search)) {
             $this->applySearchFilter($query, (string) $search);
@@ -548,6 +540,7 @@ class DashboardController extends Controller
         $extraFieldsDef = FormField::where('aktif', true)->whereNotIn('nama_field', $standardFields)->get();
 
         $data = $laporan->toArray();
+        $data['risk_display'] = $laporan->riskDisplay();
         $data['nama_user'] = $laporan->user ? ($laporan->user->namalengkap ?: $laporan->user->username) : '-';
         $data['validator_name'] = $laporan->validator ? ($laporan->validator->namalengkap ?: $laporan->validator->username) : null;
         $data['validator_jabatan'] = $laporan->validator ? $laporan->validator->validator_display_title : null;

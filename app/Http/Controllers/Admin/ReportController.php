@@ -9,7 +9,9 @@ use App\Models\Laporan;
 use App\Services\BeritaAcaraPdfService;
 use App\Services\MonthlyLogbookPdfService;
 use App\Services\RingkasanPimpinanPdfService;
+use App\Services\Risk\WhmpRiskMatrixService;
 use App\Services\XlsxExportService;
+use App\Support\RiskLevel;
 use App\Support\StatistikPeriode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -321,7 +323,7 @@ class ReportController extends Controller
                 foreach ($lap->detailSatwa as $ds) {
                     $totalEkorKumulatif += (int) $ds->jumlah;
                     $latinName = $this->getLatinName($ds->nama_satwa);
-                    $icaoRisk = $this->getIcaoRisk($ds->nama_satwa, (int) $ds->jumlah, $ds->grid ?: $lap->grid_lokasi);
+                    $speciesRisk = $this->speciesRiskText((string) $ds->nama_satwa);
 
                     $rowData = [
                         'no' => $noUrut++,
@@ -341,7 +343,7 @@ class ReportController extends Controller
                         'jumlah_ekor' => (int) $ds->jumlah,
                         'ciri_ukuran' => $lap->ciri_ukuran ?: '-',
                         'aktivitas_satwa' => $ds->flockBehaviorSummary() ?: ($lap->aktivitas_satwa ?: '-'),
-                        'kategori_risiko' => $icaoRisk,
+                        'kategori_risiko' => $speciesRisk,
                         'tindak_lanjut' => $lap->tindak_lanjut ?: '-',
                         'metode_pengusiran' => $lap->detail_pengusiran ?: '-',
                         'amunisi_terpakai' => $amunisiExtracted > 0 ? $amunisiExtracted.' butir' : '-',
@@ -369,8 +371,6 @@ class ReportController extends Controller
                 }
 
                 $totalEkorKumulatif += $ekorTotalLap;
-                $primarySatwa = $lap->detailSatwa->first()?->nama_satwa ?: '';
-                $icaoRisk = $this->getIcaoRisk($primarySatwa, $ekorTotalLap, $lap->grid_lokasi);
 
                 $rowData = [
                     'no' => $noUrut++,
@@ -390,7 +390,7 @@ class ReportController extends Controller
                     'jumlah_ekor' => $ekorTotalLap,
                     'ciri_ukuran' => $lap->ciri_ukuran ?: '-',
                     'aktivitas_satwa' => $this->flockBehaviorText($lap),
-                    'kategori_risiko' => $icaoRisk,
+                    'kategori_risiko' => $lap->riskText(),
                     'tindak_lanjut' => $lap->tindak_lanjut ?: '-',
                     'metode_pengusiran' => $lap->detail_pengusiran ?: '-',
                     'amunisi_terpakai' => $amunisiExtracted > 0 ? $amunisiExtracted.' butir' : '-',
@@ -644,9 +644,9 @@ class ReportController extends Controller
             ],
             'kategori_risiko' => [
                 'key' => 'kategori_risiko',
-                'label' => 'Kategori Risiko ICAO',
+                'label' => 'Kategori Risiko',
                 'category' => 'satwa',
-                'description' => 'Penilaian risiko ICAO Doc 9137',
+                'description' => 'Kelas dan skor matriks risiko WHMP Juanda 2025',
                 'align' => 'center',
             ],
 
@@ -797,19 +797,20 @@ class ReportController extends Controller
     }
 
     /**
-     * Helper penilaian risiko ICAO Doc 9137.
+     * @var array<string, string>
      */
-    protected function getIcaoRisk(string $nama, int $jumlah = 1, ?string $grid = null): string
-    {
-        $namaLower = strtolower(trim($nama));
-        if (str_contains($namaLower, 'sanca') || str_contains($namaLower, 'kera') || str_contains($namaLower, 'anjing') || str_contains($namaLower, 'elang') || $jumlah >= 5) {
-            return 'Tinggi (High Risk)';
-        }
-        if (str_contains($namaLower, 'biawak') || str_contains($namaLower, 'cangak') || str_contains($namaLower, 'kuntul') || str_contains($namaLower, 'blekok') || $jumlah >= 2) {
-            return 'Sedang (Medium Risk)';
-        }
+    private array $speciesRiskTexts = [];
 
-        return 'Rendah (Low Risk)';
+    /**
+     * Kelas dan skor matriks risiko WHMP untuk satu jenis satwa.
+     */
+    protected function speciesRiskText(string $speciesName): string
+    {
+        return $this->speciesRiskTexts[$speciesName] ??= (function () use ($speciesName): string {
+            $assessment = app(WhmpRiskMatrixService::class)->assess($speciesName);
+
+            return sprintf('%s (%d/%d)', RiskLevel::label($assessment['kelas']), $assessment['skor'], RiskLevel::maxScore($assessment['kelas']));
+        })();
     }
 
     /**

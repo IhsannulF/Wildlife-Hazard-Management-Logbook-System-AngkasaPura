@@ -34,7 +34,7 @@
       BUKU LOG BULANAN &amp; KOMPILASI BERITA ACARA PENGENDALIAN SATWA LIAR
     </div>
     <div class="bundle-cover-subtitle">
-      Kompilasi Resmi Kejadian, Penilaian Risiko ICAO Doc 9137, Dokumentasi Lapangan, dan Pengesahan Safety Unit
+      Kompilasi Resmi Kejadian, Penilaian Risiko WHMP, Dokumentasi Lapangan, dan Pengesahan Safety Unit
     </div>
 
     <table class="bundle-cover-period-box">
@@ -124,7 +124,7 @@
     <ol class="bundle-cover-structure-list">
       <li><strong>Bagian I — Halaman Judul Resmi:</strong> Identitas arsip, periode pelaporan, dan ringkasan kepatuhan regulasi.</li>
       <li><strong>Bagian II — Kata Pengantar &amp; Indeks Kronologis:</strong> Ringkasan eksekutif Safety Unit serta daftar isi seluruh lembar Berita Acara.</li>
-      <li><strong>Bagian III — Rekapitulasi Statistik &amp; Grafik Temporal:</strong> Tren mingguan/harian, jam kritis WIB, sebaran risiko ICAO, taksonomi, dan hotspot grid.</li>
+      <li><strong>Bagian III — Rekapitulasi Statistik &amp; Grafik Temporal:</strong> Tren mingguan/harian, jam kritis WIB, sebaran kelas risiko, taksonomi, dan hotspot grid.</li>
       <li><strong>Bagian IV — Kompilasi Lembar Berita Acara Resmi:</strong> Lampiran utuh seluruh Berita Acara bulan {{ $bundle['periode_label'] }} secara kronologis dengan penomoran halaman berkelanjutan.</li>
     </ol>
   </div>

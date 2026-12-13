@@ -132,8 +132,9 @@ return [
         'pembagi_angin_kt' => 10,
         'pembagi_traffic' => 10,
 
-        // Jam aktif burung (WIB), batas akhir tidak termasuk: 05.00–08.00 dan 16.00–18.00.
-        'jam_aktif' => [[5, 8], [16, 18]],
+        // Jam aktif burung (WIB), batas akhir tidak termasuk: 05.00–10.00 dan 16.00–18.00. Mencakup pergerakan
+        // cangak 06–08, blekok 07–10, kuntul 08–10, dan sore 16.30–17.30 di WHMP Gambar 2.3 (hlm. 14).
+        'jam_aktif' => [[5, 10], [16, 18]],
 
         // Traffic slot = rata-rata jam yang sama dalam `traffic_minggu` minggu terakhir yang ada datanya.
         'traffic_minggu' => 4,

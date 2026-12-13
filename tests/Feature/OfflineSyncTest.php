@@ -116,6 +116,8 @@ class OfflineSyncTest extends TestCase
 
         $this->assertDatabaseHas('laporan', [
             'offline_sync_id' => $syncId,
+            'risk_score' => 25,
+            'risk_level' => 'high',
             'grid_lokasi' => 'K-10',
             'status' => 'sudah',
         ]);

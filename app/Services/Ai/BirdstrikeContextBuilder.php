@@ -9,6 +9,7 @@ use App\Models\Laporan;
 use App\Services\Weather\OpenMeteoProvider;
 use App\Services\Weather\WeatherProvider;
 use App\Support\GridCode;
+use App\Support\RiskLevel;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -63,7 +64,7 @@ class BirdstrikeContextBuilder
 
         $totalLaporan = (clone $logbookQuery)->count();
         $distinctDays = (clone $logbookQuery)->distinct('tanggal')->count('tanggal');
-        $avgRiskScore = round((float) ((clone $logbookQuery)->avg('risk_score') ?? 1.0), 2);
+        $avgRiskPercent = round((float) (clone $logbookQuery)->avg(DB::raw(RiskLevel::scorePercentSql())), 2);
 
         // Species dominant
         $spesiesDominan = DetailSatwa::query()
@@ -87,7 +88,7 @@ class BirdstrikeContextBuilder
             ->whereBetween('tanggal', [$startDate, $targetDateStr])
             ->whereNotNull('grid_lokasi')
             ->where('grid_lokasi', '!=', '')
-            ->select('grid_lokasi', DB::raw('COUNT(*) as total_insiden'), DB::raw('AVG(risk_score) as avg_risk'))
+            ->select('grid_lokasi', DB::raw('COUNT(*) as total_insiden'), DB::raw('AVG('.RiskLevel::scorePercentSql().') as avg_risk'))
             ->groupBy('grid_lokasi')
             ->orderByDesc('total_insiden')
             ->limit(6)
@@ -96,7 +97,7 @@ class BirdstrikeContextBuilder
                 return [
                     'grid' => GridCode::normalize($row->grid_lokasi),
                     'frekuensi' => (int) $row->total_insiden,
-                    'rata_rata_risiko' => round((float) $row->avg_risk, 2),
+                    'rata_rata_risiko_persen' => round((float) $row->avg_risk, 2),
                 ];
             })
             ->toArray();
@@ -195,7 +196,7 @@ class BirdstrikeContextBuilder
             'logbook' => [
                 'total_laporan' => $totalLaporan,
                 'total_ekor_terpantau' => $totalEkor,
-                'rata_rata_skor_risiko' => $avgRiskScore,
+                'rata_rata_skor_risiko_persen' => $avgRiskPercent,
                 'spesies_dominan' => $spesiesDominan,
                 'grid_frekuensi_tertinggi' => $gridFreq,
                 'sebaran_per_jam' => $hourly,

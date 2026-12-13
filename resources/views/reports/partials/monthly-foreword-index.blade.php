@@ -56,7 +56,7 @@
       <th style="width: 17%;">Pelapor &amp; Unit</th>
       <th style="width: 15%;">Area / Grid</th>
       <th style="width: 16%;">Temuan Satwa</th>
-      <th style="width: 7%;" class="text-center">ICAO</th>
+      <th style="width: 7%;" class="text-center">Risiko</th>
       <th style="width: 8%;" class="text-center">Status</th>
     </tr>
   </thead>
@@ -82,7 +82,7 @@
           <span style="color: #475569; font-size: 6.5pt;">{{ $row['ekor'] }} ekor &bull; {{ $row['amunisi'] > 0 ? $row['amunisi'].' amunisi' : 'non-amunisi' }}</span>
         </td>
         <td class="text-center" style="background-color: {{ $row['risk_style']['bg'] }}; color: {{ $row['risk_style']['text'] }}; font-weight: bold;">
-          {{ $row['risk_score'] }}/12<br>
+          {{ $row['risk_score'] }}/{{ $row['risk_max_score'] }}<br>
           <span style="font-size: 6pt;">{{ $row['risk_level'] }}</span>
         </td>
         <td class="text-center">

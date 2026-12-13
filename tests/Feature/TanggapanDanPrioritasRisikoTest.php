@@ -49,7 +49,7 @@ class TanggapanDanPrioritasRisikoTest extends TestCase
         ], $attributes));
     }
 
-    public function test_laporan_baru_otomatis_menghitung_risk_score_dan_level_icao(): void
+    public function test_laporan_baru_otomatis_menghitung_skor_dan_kelas_risiko_whmp(): void
     {
         $pegawai = $this->getPegawaiUser();
 
@@ -68,7 +68,7 @@ class TanggapanDanPrioritasRisikoTest extends TestCase
                     'lokasi' => [
                         [
                             'grid' => 'K-10',
-                            'jumlah' => 8, // Kawanan besar di Runway Hotspot -> P=3, S=4 -> Skor 12 (Kritis)
+                            'jumlah' => 8, // Tabel 2.11 WHMP: cangak abu P5 x D5 -> skor 25 (High)
                         ],
                     ],
                 ],
@@ -86,8 +86,9 @@ class TanggapanDanPrioritasRisikoTest extends TestCase
         $this->assertDatabaseHas('laporan', [
             'user_id' => $pegawai->id,
             'grid_lokasi' => 'K-10',
-            'risk_score' => 12,
-            'risk_level' => 'kritis',
+            'risk_score' => 25,
+            'risk_level' => 'high',
+            'risk_matrix' => 'WHMP-2025',
         ]);
     }
 

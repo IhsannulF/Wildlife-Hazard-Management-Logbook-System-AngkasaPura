@@ -417,7 +417,7 @@
               Status: {{ $lap->status === 'sudah' ? 'Telah Ditangani (Terverifikasi)' : 'Belum Ditangani' }} &nbsp;&bull;&nbsp; Tanggal Laporan: {{ $lap->tanggal ? $lap->tanggal->format('d F Y') : '-' }}
             </div>
             <div>
-              Tingkat Risiko: <strong>{{ strtoupper($lap->risk_level ?: 'Rendah') }} (Skor {{ $lap->risk_score ?: 1 }}/12)</strong>
+              Tingkat Risiko: <strong>{{ $lap->riskText() }}</strong>
             </div>
           </div>
         </td>
@@ -535,7 +535,7 @@
                   <p><strong>Nomor Registrasi:</strong> {{ $lap->no_laporan ?: \App\Models\Laporan::generateNoLaporan($lap->unit_kerja ?? 'AMC', $lap->tanggal?->format('Y-m-d'), $lap->id) }}</p>
                   <p><strong>Waktu Terbit:</strong> {{ ($lap->created_at ?? now())->copy()->timezone(config('whms_risk.zona_waktu'))->format('d/m/Y H:i') }} WIB</p>
                   <p><strong>Status Validasi:</strong> <span class="auth-status {{ $lap->status === 'sudah' ? 'auth-verified' : 'auth-pending' }}">{{ $lap->status === 'sudah' ? 'Terverifikasi (Selesai Ditangani)' : 'Tercatat (Menunggu Verifikasi)' }}</span></p>
-                  <p><strong>Klasifikasi Risiko:</strong> ICAO Level {{ ucfirst($lap->risk_level ?: 'Rendah') }} (Skor {{ $lap->risk_score ?: 1 }}/12)</p>
+                  <p><strong>Klasifikasi Risiko:</strong> {{ $lap->riskText() }} &mdash; {{ $lap->riskDisplay()['matrix'] }}</p>
                 </div>
               </div>
 

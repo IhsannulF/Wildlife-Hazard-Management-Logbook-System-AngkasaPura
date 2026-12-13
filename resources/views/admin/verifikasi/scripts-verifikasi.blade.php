@@ -180,22 +180,9 @@
         // Update ICAO Risk Score Badge
         const riskBadge = document.getElementById('modalRiskScoreBadge');
         if (riskBadge) {
-          const rLvl = (data.risk_level || 'rendah').toLowerCase();
-          const rScore = data.risk_score || 1;
-          riskBadge.classList.remove('hidden');
-          if (rLvl === 'kritis') {
-            riskBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-600 text-white shadow-xs ring-2 ring-rose-300 animate-pulse';
-            riskBadge.innerHTML = `<span class="material-symbols-outlined text-xs">warning</span> ICAO: Kritis (${rScore}/12)`;
-          } else if (rLvl === 'tinggi') {
-            riskBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-600 text-white shadow-xs ring-1 ring-amber-300';
-            riskBadge.innerHTML = `<span class="material-symbols-outlined text-xs">priority_high</span> ICAO: Tinggi (${rScore}/12)`;
-          } else if (rLvl === 'sedang') {
-            riskBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300';
-            riskBadge.innerHTML = `ICAO: Sedang (${rScore}/12)`;
-          } else {
-            riskBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
-            riskBadge.innerHTML = `ICAO: Rendah (${rScore}/12)`;
-          }
+          riskBadge.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs ${data.risk_display.badge_class}`;
+          riskBadge.title = `Matriks ${data.risk_display.matrix}`;
+          riskBadge.innerHTML = `${data.risk_display.high_priority ? '<span class="material-symbols-outlined text-xs">warning</span> ' : ''}Risiko: ${data.risk_display.text}`;
         }
 
         // Render Riwayat Tanggapan Thread

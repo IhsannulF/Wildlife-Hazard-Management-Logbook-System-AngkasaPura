@@ -320,6 +320,8 @@ Seluruh antarmuka web dilindungi oleh middleware keamanan Laravel dengan pembagi
 ## 4. Algoritma & Logika Bisnis (Business Logic Specs)
 
 ### 4.1 Algoritma Matriks Penilaian Risiko Bahaya Satwa (*ICAO Doc 9137*)
+
+> **Digantikan 13 Des 2026:** laporan baru memakai matriks 5×5 WHMP Juanda 2025 (skor 1–25, kelas `low`–`high`) lewat `WhmpRiskMatrixService` dan `config/whmp.php`; lihat `prd_whmp_compliance.md` W2. Rumus di bawah hanya berlaku untuk laporan lama (`laporan.risk_matrix` kosong).
 Kalkulasi otomatis risiko bahaya satwa dihitung saat *event* penyimpanan laporan (`LaporanController@store`):
 
 $$\text{Risk Score} = \text{Severity Weight } (S) \times \text{Probability Weight } (P)$$
@@ -652,7 +654,7 @@ Berikut adalah standardisasi nama glif Google Material Symbols yang wajib diguna
   * `Kolom J`: Koordinat GPS Bujur (`Longitude`)
   * `Kolom K`: Nama Spesies Satwa
   * `Kolom L`: Jumlah Individu (`Ekor`)
-  * `Kolom M`: Skor Risiko ICAO (`1 - 12`)
+  * `Kolom M`: Kelas dan skor risiko WHMP (`1 - 25`; laporan lama `1 - 12`)
   * `Kolom N`: Tingkat Kategori Bahaya (`Rendah / Sedang / Tinggi / Kritis`)
   * `Kolom O`: Perilaku / Aktivitas Satwa
   * `Kolom P`: Metode Pengusiran Satwa
@@ -702,7 +704,7 @@ graph LR
 | ID Pengujian | Kasus Uji | Metode & Ekspektasi |
 | :--- | :--- | :--- |
 | `TEST-AUTH-01` | Role Middleware Protection | Akun `pegawai` yang mengakses `/admin` dialihkan dengan kode respons 403 / Redirect aman. |
-| `TEST-RISK-01` | Kalkulasi Matriks Risiko ICAO | Input 10 ekor Burung Kuntul di Runway menghasilkan skor risiko $\ge 10$ dan kategori `kritis`. |
+| `TEST-RISK-01` | Kalkulasi Matriks Risiko ICAO | Input Burung Cangak Abu menghasilkan skor 25 dan kelas `high` (WHMP Tabel 2.10–2.11). |
 | `TEST-FEED-01` | Thread Tanggapan Dua Arah | Tanggapan admin muncul secara *real-time* di modal riwayat laporan pegawai bersangkutan. |
 | `TEST-SYNC-01` | PWA Offline Sync Deduplication | Pengunggahan draf dengan `offline_sync_id` yang sama ditolak peladen untuk mencegah duplikasi data. |
 | `TEST-PDF-01` | Server-side PDF Compilation | Berita Acara PDF berhasil digenerate dalam format A4 murni lengkap dengan gambar tanda tangan dan logo. |
@@ -714,7 +716,7 @@ graph LR
 
 ## 9. Spesifikasi Revisi v2.1 — Zonasi Risiko & Prediksi Bird Strike
 
-Bagian ini menerjemahkan [`prd_revisi_birdstrike.md`](prd_revisi_birdstrike.md) ke spesifikasi teknis. Bila berbeda dengan bagian 1–8, bagian ini yang berlaku (mengikuti masukan Pak Bagus). Matriks ICAO §4.1 tetap dipakai untuk skor per laporan dan Berita Acara; prediksi bird strike memakai §9.2.
+Bagian ini menerjemahkan [`prd_revisi_birdstrike.md`](prd_revisi_birdstrike.md) ke spesifikasi teknis. Bila berbeda dengan bagian 1–8, bagian ini yang berlaku (mengikuti masukan Pak Bagus). Skor per laporan dan Berita Acara memakai matriks WHMP (lihat catatan §4.1); prediksi bird strike memakai §9.2.
 
 ### 9.1 Kamus Data Tambahan
 
@@ -766,7 +768,7 @@ $$\text{logit}(p) = \beta_0 + \beta_1 x_{hujan} + \beta_2 x_{angin} + \beta_3 x_
 | :--- | :--- |
 | `beta.konstanta` / `hujan` / `angin_silang` / `traffic` / `kawanan` / `pengusiran` / `jam_aktif` | −5,0 / 0,4 / 0,3 / 0,3 / 1,2 / −0,7 / 0,5 |
 | `kategori` | rendah < 0,10 ≤ sedang ≤ 0,25 < tinggi |
-| `jam_aktif` | 05:00–08:00, 16:00–18:00 |
+| `jam_aktif` | 05:00–10:00, 16:00–18:00 (disesuaikan dengan WHMP hlm. 14) |
 | `w_jarak` (m) | ≤ 300 atau approach: 3,0 · ≤ 1.000: 1,0 · ≤ 2.000: 0,3 · > 2.000: 0,1 |
 | `w_spesies` | kecil 1,0 · sedang 1,5 · besar/berkelompok 2,0 |
 | `peluruhan_kawanan_menit` | 60 (half-life) |

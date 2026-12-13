@@ -46,9 +46,9 @@
   <tr>
     <td class="stat-kpi-cell">
       <div class="stat-kpi-card" style="border-left-color: #be123c;">
-        <div class="stat-kpi-title">Rata-Rata / Puncak Risiko ICAO</div>
-        <div class="stat-kpi-val">{{ number_format((float) $kpi['avg_risk_score'], 1) }} <span style="font-size: 7.5pt; font-weight: normal;">/ Maks {{ $kpi['max_risk_score'] }}/12</span></div>
-        <div class="stat-kpi-sub">Mengacu ICAO Doc 9137 Part 3</div>
+        <div class="stat-kpi-title">Rata-Rata / Puncak Skor Risiko</div>
+        <div class="stat-kpi-val">{{ number_format((float) $kpi['avg_risk_score'], 1) }} <span style="font-size: 7.5pt; font-weight: normal;">/ Maks {{ $kpi['max_risk_score'] }}/{{ $kpi['risk_scale'] }}</span></div>
+        <div class="stat-kpi-sub">Matriks {{ $kpi['risk_matrix_name'] }}</div>
       </div>
     </td>
     <td class="stat-kpi-cell">
@@ -110,7 +110,7 @@
               <th class="text-center" style="padding: 3pt 4pt; font-size: 7pt;">BA</th>
               <th class="text-center" style="padding: 3pt 4pt; font-size: 7pt;">Sah</th>
               <th class="text-center" style="padding: 3pt 4pt; font-size: 7pt;">Ekor</th>
-              <th class="text-center" style="padding: 3pt 4pt; font-size: 7pt;">Kritis/Tinggi</th>
+              <th class="text-center" style="padding: 3pt 4pt; font-size: 7pt;">Risiko Tinggi</th>
               <th class="text-center" style="padding: 3pt 4pt; font-size: 7pt;">Amunisi</th>
             </tr>
           </thead>
@@ -191,7 +191,7 @@
 
     <td style="width: 33%; vertical-align: top; padding-right: 4pt;">
       <div class="chart-panel" style="margin-bottom: 0;">
-        <div class="chart-panel-title">Sebaran Risiko ICAO</div>
+        <div class="chart-panel-title">Sebaran Kelas Risiko</div>
         @foreach($stats['risk_breakdown'] as $rb)
           <table class="hbar-row-table">
             <tr>

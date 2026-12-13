@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\RiskLevel;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property \Illuminate\Support\Carbon|null $tanggal
@@ -40,6 +43,8 @@ class Laporan extends Model
         'gps_lng',
         'risk_score',
         'risk_level',
+        'risk_matrix',
+        'risk_detail',
         'ciri_ukuran',
         'kondisi_apron',
         'aktivitas_satwa',
@@ -59,6 +64,7 @@ class Laporan extends Model
             'tanggal' => 'date',
             'validated_at' => 'datetime',
             'risk_score' => 'integer',
+            'risk_detail' => 'array',
             'cuaca_suhu_c' => 'float',
             'cuaca_angin_kmh' => 'float',
             'gps_lat' => 'float',
@@ -126,6 +132,52 @@ class Laporan extends Model
         }
 
         return $this->created_at?->copy()->timezone(config('whms_risk.zona_waktu'))->format($format);
+    }
+
+    /**
+     * Urutan antrean verifikasi: belum ditangani, kelas risiko resmi, lokasi (runway dan jalur approach,
+     * taxiway/apron, lalu area lain), jumlah ekor, skor, dan tanggal terbaru. Skor WHMP menilai spesies saja,
+     * jadi lokasi dan jumlah ekor membedakan laporan di dalam kelas yang sama.
+     */
+    public function scopeOrderByHandlingPriority(Builder $query): void
+    {
+        $nearestZone = DetailSatwa::query()
+            ->join('grid_cell', 'grid_cell.grid', '=', DB::raw("REPLACE(detail_satwa.grid, '-0', '-')"))
+            ->whereColumn('detail_satwa.laporan_id', 'laporan.id')
+            ->selectRaw("MIN(CASE WHEN grid_cell.zona = 'runway' OR grid_cell.di_approach = 1 THEN 1 WHEN grid_cell.zona IN ('taxiway', 'apron') THEN 2 ELSE 3 END)")
+            ->toSql();
+
+        $query
+            ->orderByRaw("CASE WHEN status = 'belum' OR status IS NULL THEN 0 ELSE 1 END")
+            ->orderByRaw(RiskLevel::prioritySql())
+            ->orderByRaw("COALESCE(({$nearestZone}), CASE WHEN area_inspeksi LIKE '%runway%' THEN 1 ELSE 3 END)")
+            ->orderByDesc(
+                DetailSatwa::query()->selectRaw('COALESCE(SUM(jumlah), 0)')->whereColumn('detail_satwa.laporan_id', 'laporan.id')
+            )
+            ->orderByDesc('risk_score')
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id');
+    }
+
+    /**
+     * Kelas dan skor risiko siap tampil, mis. "Moderate to High (17/25)".
+     */
+    public function riskText(): string
+    {
+        return sprintf('%s (%d/%d)', RiskLevel::label($this->risk_level), $this->risk_score ?: 1, RiskLevel::maxScore($this->risk_level));
+    }
+
+    /**
+     * @return array{text: string, badge_class: string, matrix: string, high_priority: bool}
+     */
+    public function riskDisplay(): array
+    {
+        return [
+            'text' => $this->riskText(),
+            'badge_class' => RiskLevel::badgeClass($this->risk_level),
+            'matrix' => RiskLevel::matrixName($this->risk_level),
+            'high_priority' => RiskLevel::isHighPriority($this->risk_level),
+        ];
     }
 
     public function user(): BelongsTo
