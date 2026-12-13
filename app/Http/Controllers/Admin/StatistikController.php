@@ -11,6 +11,7 @@ use App\Services\Risk\GridRiskService;
 use App\Services\Risk\MitigationService;
 use App\Services\Risk\ObservationPointService;
 use App\Support\GridCode;
+use App\Support\StatistikPeriode;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -44,35 +45,6 @@ class StatistikController extends Controller
     }
 
     /**
-     * Rentang tanggal laporan untuk seluruh halaman (grid, heatmap, top 5, tabel).
-     * `custom` = rentang bulan pilihan pengguna (`dari`/`sampai` format Y-m), urutan terbalik ditukar.
-     *
-     * @return array{0: CarbonImmutable|null, 1: CarbonImmutable|null}
-     */
-    private function periodWindow(string $timeFilter, int $tahun, ?string $dari, ?string $sampai): array
-    {
-        $today = CarbonImmutable::now(config('whms_risk.zona_waktu'));
-
-        if ($timeFilter === 'custom') {
-            $start = CarbonImmutable::createFromFormat('!Y-m', $dari ?? $today->format('Y-m'), config('whms_risk.zona_waktu'));
-            $end = CarbonImmutable::createFromFormat('!Y-m', $sampai ?? $dari ?? $today->format('Y-m'), config('whms_risk.zona_waktu'));
-            if ($start->gt($end)) {
-                [$start, $end] = [$end, $start];
-            }
-
-            return [$start->startOfMonth(), $end->endOfMonth()];
-        }
-
-        return match ($timeFilter) {
-            'month' => [$today->startOfMonth(), $today],
-            'quarter' => [$today->subMonths(3)->startOfDay(), $today],
-            '12m' => [$today->subYear()->addDay()->startOfDay(), $today],
-            'year' => [CarbonImmutable::create($tahun)->startOfYear(), CarbonImmutable::create($tahun)->endOfYear()],
-            default => [null, null],
-        };
-    }
-
-    /**
      * Dua jam dengan jumlah satwa terbanyak dari jam laporan, mis. "06:00–07:00 & 17:00–18:00 WIB".
      *
      * @param  array<int, int>  $hourCounts  jam (0–23) => jumlah ekor
@@ -88,22 +60,6 @@ class StatistikController extends Controller
         sort($peaks);
 
         return implode(' & ', array_map(fn (int $hour): string => sprintf('%02d:00–%02d:00', $hour, ($hour + 1) % 24), $peaks)).' WIB';
-    }
-
-    /**
-     * Teks periode aktif, mis. "Jan 2026 – Mar 2026 (3 bulan)".
-     */
-    private function periodLabel(?CarbonImmutable $from, ?CarbonImmutable $to): string
-    {
-        if ($from === null || $to === null) {
-            return 'Semua data';
-        }
-
-        $months = ($to->year - $from->year) * 12 + $to->month - $from->month + 1;
-        $format = fn (CarbonImmutable $date): string => $date->locale('id')->translatedFormat('M Y');
-        $range = $months === 1 ? $format($from) : $format($from).' – '.$format($to);
-
-        return sprintf('%s (%d bulan)', $range, $months);
     }
 
     /**
@@ -141,11 +97,7 @@ class StatistikController extends Controller
 
     public function index(Request $request, GridRiskService $gridRisk, ObservationPointService $observationPoints, MitigationService $mitigation)
     {
-        $request->validate([
-            'time_filter' => ['nullable', 'in:month,quarter,12m,year,all,custom'],
-            'dari' => ['nullable', 'date_format:Y-m'],
-            'sampai' => ['nullable', 'date_format:Y-m'],
-        ]);
+        $request->validate(StatistikPeriode::rules());
 
         $tahun = (int) $request->query('tahun', date('Y'));
         $timeFilter = $request->query('time_filter', 'month');
@@ -154,8 +106,9 @@ class StatistikController extends Controller
         $search = trim($request->query('search', ''));
 
         // Satu rentang periode untuk semua bagian halaman.
-        [$periodeFrom, $periodeTo] = $this->periodWindow($timeFilter, $tahun, $request->query('dari'), $request->query('sampai'));
-        $periodeLabel = $this->periodLabel($periodeFrom, $periodeTo);
+        $periode = StatistikPeriode::make($timeFilter, $tahun, $request->query('dari'), $request->query('sampai'));
+        [$periodeFrom, $periodeTo] = [$periode->from, $periode->to];
+        $periodeLabel = $periode->label();
         $periodeDari = $periodeFrom?->format('Y-m') ?? '';
         $periodeSampai = $periodeTo?->format('Y-m') ?? '';
         $periodeQuery = array_filter([

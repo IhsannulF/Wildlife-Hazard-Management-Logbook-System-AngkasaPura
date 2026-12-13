@@ -105,6 +105,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/laporan/{id}/delete', [AdminDashboardController::class, 'destroy'])->name('laporan.delete');
 
     Route::get('/statistik', [AdminStatistikController::class, 'index'])->name('statistik');
+    Route::get('/statistik/ringkasan-pdf', [AdminReportController::class, 'downloadExecutiveSummary'])->name('statistik.ringkasan-pdf');
 
     // PRD v2.1 F7: Mitigasi per grid / titik pengamatan
     Route::get('/mitigasi', [AdminMitigasiController::class, 'index'])->name('mitigasi.index');

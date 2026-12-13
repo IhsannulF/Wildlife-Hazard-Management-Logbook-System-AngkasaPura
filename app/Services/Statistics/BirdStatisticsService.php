@@ -106,6 +106,56 @@ class BirdStatisticsService
     }
 
     /**
+     * Angka utama, tren, dan jenis terbanyak untuk rentang tanggal bebas (PDF ringkasan pimpinan).
+     * Tren per bulan; rentang lebih dari dua tahun diringkas per tahun. Bulan yang belum berjalan tidak ditampilkan.
+     *
+     * @return array{observasi: int, burung: int, jenis: int, satuan_tren: string, tren: list<array{label: string, observasi: int, burung: int}>, top_jenis: list<array{nama: string, jumlah: int, persen: float}>}
+     */
+    public function periodSummary(?CarbonImmutable $from, ?CarbonImmutable $to): array
+    {
+        $today = CarbonImmutable::now(config('whms_risk.zona_waktu'));
+        $from ??= CarbonImmutable::parse(Laporan::query()->min('tanggal') ?? $today);
+        $to ??= CarbonImmutable::parse(max((string) Laporan::query()->max('tanggal'), $today->toDateString()));
+
+        $birdRows = $this->birdRows($from, $to);
+        $speciesCounts = $this->speciesCounts($birdRows);
+        $reportDates = Laporan::query()
+            ->whereBetween('tanggal', [$from->toDateString(), $to->toDateString()])
+            ->toBase()
+            ->pluck('tanggal');
+
+        $perYear = ($to->year - $from->year) * 12 + $to->month - $from->month >= 24;
+        $keyLength = $perYear ? 4 : 7;
+        $reportsPerKey = $reportDates->countBy(fn (string $date): string => substr($date, 0, $keyLength));
+        $birdsPerKey = $birdRows
+            ->groupBy(fn (array $row): string => substr($row['tanggal'], 0, $keyLength))
+            ->map(fn (Collection $rows): int => (int) $rows->sum('jumlah'));
+
+        $trend = [];
+        $cursor = $perYear ? $from->startOfYear() : $from->startOfMonth();
+        while ($cursor->toDateString() <= $to->toDateString()) {
+            $key = $cursor->format($perYear ? 'Y' : 'Y-m');
+            if ($cursor->toDateString() <= $today->toDateString() || $reportsPerKey->has($key)) {
+                $trend[] = [
+                    'label' => $perYear ? $key : self::MONTH_LABELS[$cursor->month - 1].' '.$cursor->year,
+                    'observasi' => (int) $reportsPerKey->get($key, 0),
+                    'burung' => (int) $birdsPerKey->get($key, 0),
+                ];
+            }
+            $cursor = $perYear ? $cursor->addYear() : $cursor->addMonth();
+        }
+
+        return [
+            'observasi' => $reportDates->count(),
+            'burung' => (int) $birdRows->sum('jumlah'),
+            'jenis' => count($speciesCounts),
+            'satuan_tren' => $perYear ? 'tahun' : 'bulan',
+            'tren' => $trend,
+            'top_jenis' => $this->topSpecies($speciesCounts, 10),
+        ];
+    }
+
+    /**
      * Indeks Shannon-Wiener (H', ln), Simpson (1 − D, sampel terbatas), dan evenness Pielou (H' / ln S).
      *
      * @param  array<string, int>  $countsBySpecies

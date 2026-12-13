@@ -57,6 +57,10 @@
           @endforelse
         </select>
       </form>
+      <a href="{{ route('admin.statistik.ringkasan-pdf', ['time_filter' => 'year', 'tahun' => $statistikTahun]) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border-subtle bg-white hover:bg-surface-container-low text-[11px] font-semibold text-injourney-teal transition-colors shadow-2xs" title="Ringkasan untuk pimpinan tahun {{ $statistikTahun }}">
+        <span>Unduh PDF</span>
+        <span class="material-symbols-outlined text-xs">download</span>
+      </a>
       <a href="{{ route('admin.statistik') }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border-subtle bg-white hover:bg-surface-container-low text-[11px] font-semibold text-injourney-teal transition-colors shadow-2xs">
         <span>Peta Grid Heatmap</span>
         <span class="material-symbols-outlined text-xs">arrow_forward</span>

@@ -8,7 +8,9 @@ use App\Models\JenisSatwa;
 use App\Models\Laporan;
 use App\Services\BeritaAcaraPdfService;
 use App\Services\MonthlyLogbookPdfService;
+use App\Services\RingkasanPimpinanPdfService;
 use App\Services\XlsxExportService;
+use App\Support\StatistikPeriode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -106,6 +108,25 @@ class ReportController extends Controller
             'Content-Length' => (string) strlen($binary),
             'Cache-Control' => 'private, max-age=0, must-revalidate',
         ]);
+    }
+
+    /**
+     * PDF ringkasan untuk pimpinan (PRD v2.1 F6) pada periode yang sama dengan halaman Statistik.
+     */
+    public function downloadExecutiveSummary(Request $request, RingkasanPimpinanPdfService $summaryService): Response
+    {
+        $filters = $request->validate([
+            ...StatistikPeriode::rules(),
+            'tahun' => ['nullable', 'integer', 'between:2000,2100'],
+        ]);
+        $period = StatistikPeriode::make(
+            $filters['time_filter'] ?? 'month',
+            (int) ($filters['tahun'] ?? now(config('whms_risk.zona_waktu'))->year),
+            $filters['dari'] ?? null,
+            $filters['sampai'] ?? null,
+        );
+
+        return $summaryService->buildPdf($period)->download($summaryService->filename($period));
     }
 
     /**

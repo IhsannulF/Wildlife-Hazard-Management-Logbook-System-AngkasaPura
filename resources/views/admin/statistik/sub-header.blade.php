@@ -36,6 +36,8 @@
 
     <p id="periodeAktifLabel" class="text-[11px] text-slate-500">
       Periode ditampilkan: <strong class="text-slate-800">{{ $periodeLabel }}</strong>
+      <span class="text-slate-300">|</span>
+      <a href="{{ route('admin.statistik.ringkasan-pdf', $periodeQuery) }}" class="font-bold text-[#007fa3] hover:underline" title="Ringkasan untuk pimpinan pada periode ini (semua satwa dan zona)">Unduh PDF ringkasan</a>
     </p>
   </div>
 @endcomponent

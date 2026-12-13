@@ -162,7 +162,7 @@ Catatan: rumus matriks ICAO di `spec.md` §4.1 (S = 0,6 × spesies + 0,4 × area
 - **FR-5.3** Peringatan bila sampel < 30 hari (sudah ada).
 
 ### F6 — Statistik & infografis (selesai)
-KPI, tren bulanan, Top 10 jenis, indeks Shannon/Simpson/Pielou, distribusi aktivitas grid, jam temuan, kejadian per fase/waktu, korelasi traffic. Sisa: ekspor PDF untuk pimpinan.
+KPI, tren bulanan, Top 10 jenis, indeks Shannon/Simpson/Pielou, distribusi aktivitas grid, jam temuan, kejadian per fase/waktu, korelasi traffic. Ekspor PDF untuk pimpinan: tombol "Unduh PDF ringkasan" di halaman Statistik (mengikuti periode) dan "Unduh PDF" di dashboard (per tahun).
 
 ### F7 — Mitigasi
 - **FR-7.1** CRUD mitigasi per bandara: tanggal, grid/titik, jenis (pengelolaan habitat, pembersihan, dll.), petugas, hasil, foto.
