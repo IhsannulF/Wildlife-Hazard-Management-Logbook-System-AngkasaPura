@@ -6,6 +6,7 @@
 | **Versi** | 2.1 (revisi atas `prd.md` v2.0 dan `spec.md` 2.0.0-PROD); diperbarui 13 Des 2026 sesuai hasil implementasi F0–F8 |
 | **Tanggal** | 25 November 2026 |
 | **Sumber masukan** | Notulensi revisi Pak Bagus, 6 mockup "Gridmap Operasional Monitoring Birdstrike", dokumen "Kerangka Analisis Prediktif Peluang Birdstrike" |
+| **Lanjutan** | [`prd_whmp_compliance.md`](prd_whmp_compliance.md) (v2.2, rancangan): kesesuaian dengan WHMP Juanda 2025 |
 | **Versi kolaborasi** | [PRD di Claude Docs](https://claude.ai/artifact/4qPpEiAkJR4L1zUnFfMzQp) |
 | **Aturan konflik** | Bila `prd.md`/`spec.md` berbeda dengan masukan Pak Bagus, **saran Pak Bagus yang diikuti** (lihat bagian 3) |
 
@@ -245,7 +246,7 @@ $$p = \frac{1}{1 + e^{-\text{logit}(p)}}$$
 | Traffic | Pergerakan per jam ÷ 10 | `kepadatan_penerbangan` | +0,3 |
 | Kawanan | ln(1 + S_30m); S_30m = Σ ekor × W_jarak × W_spesies (W_jarak dan W_spesies sama dengan bagian 7.1), 30 menit terakhir di grid | Laporan inspeksi | +1,2 |
 | Pengusiran | 1 bila ada tindakan pengusiran di grid 30 menit terakhir | `tindakan_pengusiran` | −0,7 |
-| Jam aktif | 1 bila slot di 05.00–08.00 atau 16.00–18.00 WIB | Jam slot | +0,5 |
+| Jam aktif | 1 bila slot di 05.00–10.00 atau 16.00–18.00 WIB (diperluas 13 Des 2026 sesuai WHMP hlm. 14) | Jam slot | +0,5 |
 
 β awal adalah **usulan tim, belum disetujui Pak Bagus**.
 
@@ -345,7 +346,7 @@ gantt
 - [ ] Apakah ada catatan near-miss dan tindakan pengusiran masa lalu yang bisa diimpor?
 - [ ] Kapasitas tim WHM per jam (untuk membatasi alarm Tinggi).
 - [ ] Jadwal penerbangan ke depan tersedia, atau cukup rata-rata historis?
-- [ ] Jam aktif burung 05.00–08.00 dan 16.00–18.00 WIB sesuai pengamatan lapangan?
+- [ ] Jam aktif burung 05.00–10.00 dan 16.00–18.00 WIB (WHMP: 06.00–10.00 dan 16.30–17.30) sesuai pengamatan lapangan?
 - [x] Format database traffic: per jam atau per penerbangan? → **Per penerbangan** (movement sheet AMC bulanan); diolah menjadi take-off/landing per jam.
 - [ ] Konfirmasi angka kejadian 66% landing dan 21% take-off.
 - [ ] Nama resmi aplikasi web.
