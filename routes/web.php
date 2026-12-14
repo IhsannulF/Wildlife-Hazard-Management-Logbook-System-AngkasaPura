@@ -18,6 +18,8 @@ use App\Http\Controllers\AiIdentifikasiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FotoBuktiController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\TanggapanController;
 use App\Http\Controllers\TindakanPengusiranController;
 use App\Http\Controllers\UserDashboardController;
@@ -36,6 +38,12 @@ Route::get('/', function () {
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Profil akun: data diri, ganti password, dan logout (pegawai & admin)
+Route::middleware(['auth', 'role:pegawai,admin'])->group(function () {
+    Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
+    Route::put('/profil/password', [PasswordController::class, 'update'])->middleware('throttle:10,1')->name('password.update');
+});
 
 // Rute Offline Fallback Page (PWA)
 Route::view('/offline', 'errors.offline')->name('offline');

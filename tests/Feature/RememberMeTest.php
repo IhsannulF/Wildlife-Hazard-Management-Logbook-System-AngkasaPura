@@ -145,14 +145,21 @@ class RememberMeTest extends TestCase
         }
     }
 
-    public function test_authenticated_dashboard_displays_logout_confirmation_modal(): void
+    public function test_logout_hanya_tersedia_di_halaman_profil_yang_ditautkan_navbar(): void
     {
         $user = $this->createTemporaryPegawai();
 
         try {
-            $response = $this->actingAs($user)->get(route('user.dashboard'));
+            $this->actingAs($user)->get(route('user.dashboard'))
+                ->assertOk()
+                ->assertSee('href="'.route('profil.show').'"', false)
+                ->assertDontSee('openLogoutModal()', false);
 
-            $response->assertStatus(200);
+            $response = $this->get(route('profil.show'));
+
+            $response->assertOk();
+            $response->assertSee($user->username);
+            $response->assertSee('name="password_baru"', false);
             $response->assertSee('openLogoutModal()', false);
             $response->assertSee('id="modalLogoutConfirm"', false);
             $response->assertSee('Konfirmasi Keluar');

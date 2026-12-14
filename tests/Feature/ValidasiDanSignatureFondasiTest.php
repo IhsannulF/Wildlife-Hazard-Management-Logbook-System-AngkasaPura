@@ -148,7 +148,7 @@ class ValidasiDanSignatureFondasiTest extends TestCase
         $response = $this->actingAs($admin)->post(route('admin.manajemen.users.store'), [
             'namalengkap' => 'Capt. Hendra Wijaya',
             'username' => $newUsername,
-            'password' => 'juanda123',
+            'password' => 'Juanda123',
             'role' => 'admin',
             'jabatan' => 'Airport Safety Manager',
             'tanda_tangan' => self::SAMPLE_PNG_DATA_URI,

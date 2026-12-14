@@ -26,7 +26,8 @@
       </div>
       <div>
         <label class="block font-semibold text-slate-navy mb-1">Password Baru <span class="text-rose-500">*</span></label>
-        <input name="password" type="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3 py-2 border border-border-subtle rounded-lg focus:border-injourney-teal outline-none bg-white"/>
+        <input name="password" type="password" required minlength="{{ \App\Support\PasswordPolicy::MIN_LENGTH }}" autocomplete="new-password" placeholder="Password awal" class="w-full px-3 py-2 border border-border-subtle rounded-lg focus:border-injourney-teal outline-none bg-white"/>
+        <p class="mt-1 text-[10px] text-secondary">{{ \App\Support\PasswordPolicy::DESCRIPTION }} Petugas wajib menggantinya saat login pertama.</p>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
@@ -94,7 +95,8 @@
       </div>
       <div>
         <label class="block font-semibold text-slate-navy mb-1">Ganti Password (Kosongkan jika tidak diubah)</label>
-        <input name="password" type="password" minlength="6" placeholder="Masukkan password baru jika ingin mengubah" class="w-full px-3 py-2 border border-border-subtle rounded-lg focus:border-injourney-teal outline-none bg-white"/>
+        <input name="password" type="password" minlength="{{ \App\Support\PasswordPolicy::MIN_LENGTH }}" autocomplete="new-password" placeholder="Masukkan password baru jika ingin mengubah" class="w-full px-3 py-2 border border-border-subtle rounded-lg focus:border-injourney-teal outline-none bg-white"/>
+        <p class="mt-1 text-[10px] text-secondary">{{ \App\Support\PasswordPolicy::DESCRIPTION }} Petugas wajib menggantinya saat login berikutnya.</p>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>

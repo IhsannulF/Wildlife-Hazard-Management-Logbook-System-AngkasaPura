@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\PastikanPasswordSudahDiganti;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -13,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->authenticateSessions();
+        $middleware->web(append: [PastikanPasswordSudahDiganti::class]);
         $middleware->alias([
             'role' => RoleMiddleware::class,
         ]);

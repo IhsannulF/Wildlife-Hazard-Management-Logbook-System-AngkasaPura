@@ -62,12 +62,6 @@ class AuthController extends Controller
             $matchedUser = User::where('username', $aliasMap[$inputUsername])->first();
         }
 
-        // 3. Fallback pencocokan awalan username (cth: amc -> amc.divisi)
-        if (! $matchedUser) {
-            $short = explode('.', $inputUsername)[0];
-            $matchedUser = User::where('username', 'LIKE', $short.'%')->first();
-        }
-
         $targetUsername = $matchedUser ? $matchedUser->username : $inputUsername;
 
         $credentials = [

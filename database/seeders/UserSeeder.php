@@ -32,7 +32,7 @@ class UserSeeder extends Seeder
         foreach (self::ACCOUNTS as $account) {
             User::firstOrCreate(
                 ['username' => $account['username']],
-                [...$account, 'password' => $hashedPassword, 'aktif' => 1],
+                [...$account, 'password' => $hashedPassword, 'wajib_ganti_password' => true, 'aktif' => 1],
             );
         }
     }

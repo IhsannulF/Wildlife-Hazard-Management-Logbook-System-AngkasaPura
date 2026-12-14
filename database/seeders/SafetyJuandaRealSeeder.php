@@ -34,6 +34,7 @@ class SafetyJuandaRealSeeder extends Seeder
                     'namalengkap' => $info['namalengkap'],
                     'jabatan' => $info['jabatan'],
                     'password' => $defaultPassword,
+                    'wajib_ganti_password' => true,
                     'role' => 'pegawai',
                     'aktif' => 1,
                 ]

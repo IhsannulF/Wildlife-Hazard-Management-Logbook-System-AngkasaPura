@@ -62,7 +62,7 @@ class ManajemenUserTest extends TestCase
         $response = $this->actingAs($admin)->post('/admin/manajemen/users', [
             'namalengkap' => 'Petugas Lapangan Test',
             'username' => $uniqueUsername,
-            'password' => 'secret123',
+            'password' => 'Secret123',
             'role' => 'pegawai',
             'jabatan' => 'AMC Officer',
         ]);
