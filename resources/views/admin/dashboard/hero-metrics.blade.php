@@ -8,12 +8,10 @@
       <div class="absolute top-0 left-0 right-0 h-1 bg-injourney-teal"></div>
       <div class="flex items-start justify-between">
         <div>
-          <p class="text-[10px] sm:text-[11px] uppercase text-secondary tracking-wider font-bold">Total Temuan Bulan Ini</p>
+          <p class="text-[10px] sm:text-[11px] uppercase text-secondary tracking-wider font-bold">Total Laporan</p>
           <div class="flex items-baseline gap-2 mt-1">
             <span class="text-lg sm:text-xl font-bold text-on-surface">{{ $totalLaporan }}</span>
-            <span class="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-semibold flex items-center">
-              <span class="material-symbols-outlined text-xs">arrow_upward</span> Aktif
-            </span>
+            <span class="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-semibold">{{ $laporanBulanIni }} bulan ini</span>
           </div>
         </div>
         <a href="{{ route('admin.verifikasi') }}" class="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-injourney-teal transition-colors" title="Buka Register Laporan & Verifikasi BA">

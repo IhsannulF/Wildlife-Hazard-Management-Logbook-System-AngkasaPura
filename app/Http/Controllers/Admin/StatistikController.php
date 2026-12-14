@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attractor;
 use App\Models\DetailSatwa;
 use App\Models\GridCell;
 use App\Models\Laporan;
+use App\Models\MasterAlatDispersal;
 use App\Services\Risk\GridRiskService;
+use App\Services\Risk\MitigationService;
 use App\Services\Risk\ObservationPointService;
 use App\Support\GridCode;
+use App\Support\StatistikPeriode;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -42,35 +46,6 @@ class StatistikController extends Controller
     }
 
     /**
-     * Rentang tanggal laporan untuk seluruh halaman (grid, heatmap, top 5, tabel).
-     * `custom` = rentang bulan pilihan pengguna (`dari`/`sampai` format Y-m), urutan terbalik ditukar.
-     *
-     * @return array{0: CarbonImmutable|null, 1: CarbonImmutable|null}
-     */
-    private function periodWindow(string $timeFilter, int $tahun, ?string $dari, ?string $sampai): array
-    {
-        $today = CarbonImmutable::now(config('whms_risk.zona_waktu'));
-
-        if ($timeFilter === 'custom') {
-            $start = CarbonImmutable::createFromFormat('!Y-m', $dari ?? $today->format('Y-m'), config('whms_risk.zona_waktu'));
-            $end = CarbonImmutable::createFromFormat('!Y-m', $sampai ?? $dari ?? $today->format('Y-m'), config('whms_risk.zona_waktu'));
-            if ($start->gt($end)) {
-                [$start, $end] = [$end, $start];
-            }
-
-            return [$start->startOfMonth(), $end->endOfMonth()];
-        }
-
-        return match ($timeFilter) {
-            'month' => [$today->startOfMonth(), $today],
-            'quarter' => [$today->subMonths(3)->startOfDay(), $today],
-            '12m' => [$today->subYear()->addDay()->startOfDay(), $today],
-            'year' => [CarbonImmutable::create($tahun)->startOfYear(), CarbonImmutable::create($tahun)->endOfYear()],
-            default => [null, null],
-        };
-    }
-
-    /**
      * Dua jam dengan jumlah satwa terbanyak dari jam laporan, mis. "06:00–07:00 & 17:00–18:00 WIB".
      *
      * @param  array<int, int>  $hourCounts  jam (0–23) => jumlah ekor
@@ -86,22 +61,6 @@ class StatistikController extends Controller
         sort($peaks);
 
         return implode(' & ', array_map(fn (int $hour): string => sprintf('%02d:00–%02d:00', $hour, ($hour + 1) % 24), $peaks)).' WIB';
-    }
-
-    /**
-     * Teks periode aktif, mis. "Jan 2026 – Mar 2026 (3 bulan)".
-     */
-    private function periodLabel(?CarbonImmutable $from, ?CarbonImmutable $to): string
-    {
-        if ($from === null || $to === null) {
-            return 'Semua data';
-        }
-
-        $months = ($to->year - $from->year) * 12 + $to->month - $from->month + 1;
-        $format = fn (CarbonImmutable $date): string => $date->locale('id')->translatedFormat('M Y');
-        $range = $months === 1 ? $format($from) : $format($from).' – '.$format($to);
-
-        return sprintf('%s (%d bulan)', $range, $months);
     }
 
     /**
@@ -137,13 +96,9 @@ class StatistikController extends Controller
         ];
     }
 
-    public function index(Request $request, GridRiskService $gridRisk, ObservationPointService $observationPoints)
+    public function index(Request $request, GridRiskService $gridRisk, ObservationPointService $observationPoints, MitigationService $mitigation)
     {
-        $request->validate([
-            'time_filter' => ['nullable', 'in:month,quarter,12m,year,all,custom'],
-            'dari' => ['nullable', 'date_format:Y-m'],
-            'sampai' => ['nullable', 'date_format:Y-m'],
-        ]);
+        $request->validate(StatistikPeriode::rules());
 
         $tahun = (int) $request->query('tahun', date('Y'));
         $timeFilter = $request->query('time_filter', 'month');
@@ -152,8 +107,9 @@ class StatistikController extends Controller
         $search = trim($request->query('search', ''));
 
         // Satu rentang periode untuk semua bagian halaman.
-        [$periodeFrom, $periodeTo] = $this->periodWindow($timeFilter, $tahun, $request->query('dari'), $request->query('sampai'));
-        $periodeLabel = $this->periodLabel($periodeFrom, $periodeTo);
+        $periode = StatistikPeriode::make($timeFilter, $tahun, $request->query('dari'), $request->query('sampai'));
+        [$periodeFrom, $periodeTo] = [$periode->from, $periode->to];
+        $periodeLabel = $periode->label();
         $periodeDari = $periodeFrom?->format('Y-m') ?? '';
         $periodeSampai = $periodeTo?->format('Y-m') ?? '';
         $periodeQuery = array_filter([
@@ -208,6 +164,21 @@ class StatistikController extends Controller
         $hotspotTop10 = ObservationPointService::hotspots($zonasi);
         $coldspotTop5 = ObservationPointService::coldspots($zonasi);
 
+        // F7: status penanganan hotspot dan riwayat mitigasi per grid (memakai seluruh data, bukan hanya periode filter).
+        $statusHotspot = $mitigation->gridStatuses(array_column($hotspotTop10, 'grid'));
+        $mitigasiPerGrid = $mitigation->historiesByGrid();
+
+        // F8: attractor aktif pada akhir periode, untuk layer peta dan panel detail grid.
+        $attractorPerGrid = $gridRisk->attractorsByGrid($periodeTo);
+        $attractorAktif = collect($attractorPerGrid)->flatten(1)->pluck('attractor')->unique('id')->values();
+        $attractorPanel = array_map(fn (array $rows): array => array_map(fn (array $row): array => [
+            'nama' => $row['attractor']->nama,
+            'jenis' => Attractor::JENIS[$row['attractor']->jenis],
+            'posisi' => $row['di_grid'] ? 'Di grid ini' : 'Bersebelahan, di '.implode(', ', $row['attractor']->cakupan_grid),
+            'keterangan' => $row['attractor']->keterangan,
+            'foto' => $row['attractor']->foto ? route('admin.attractor.foto', $row['attractor']) : null,
+        ], $rows), $attractorPerGrid);
+
         // Heatmap mengikuti filter: hanya burung (risiko bird strike) dan hanya sel di zona terpilih.
         $heatmapKeterangan = 'Heatmap: risiko bird strike dari seluruh temuan burung pada periode ini.';
         if (in_array($kategori, ['reptil', 'mamalia'], true)) {
@@ -216,7 +187,7 @@ class StatistikController extends Controller
         } else {
             $inZone = fn (string $grid): bool => $zonaFilter === 'all' || $gridCells->get($grid)?->zona === $zonaFilter;
             $heatmapZonasi = array_filter(
-                $gridRisk->heatmap(array_filter($zonasi, $inZone, ARRAY_FILTER_USE_KEY)),
+                $gridRisk->heatmap(array_filter($zonasi, $inZone, ARRAY_FILTER_USE_KEY), $periodeTo),
                 $inZone,
                 ARRAY_FILTER_USE_KEY
             );
@@ -461,7 +432,9 @@ class StatistikController extends Controller
 
         $totalTitikTerpetakan = $totalIncidentsAll;
         $totalSelAktif = count($gridAgg);
-        $efektivitasDispersal = $totalIncidentsAll > 0 ? round(($totalHandledAll / $totalIncidentsAll) * 100, 1) : 100.0;
+        $efektivitasDispersal = $totalIncidentsAll > 0 ? round(($totalHandledAll / $totalIncidentsAll) * 100, 1) : null;
+
+        $alatDispersal = MasterAlatDispersal::query()->aktif()->orderBy('id')->get(['id', 'nama_alat']);
 
         return view('admin.statistik', compact(
             'tahun',
@@ -490,6 +463,11 @@ class StatistikController extends Controller
             'prioritasTitik',
             'hotspotTop10',
             'coldspotTop5',
+            'statusHotspot',
+            'mitigasiPerGrid',
+            'attractorPerGrid',
+            'attractorAktif',
+            'attractorPanel',
             'periodeLabel',
             'periodeDari',
             'periodeSampai',
@@ -497,7 +475,8 @@ class StatistikController extends Controller
             'periodeFrom',
             'periodeTo',
             'bulanPertamaData',
-            'totalHandledAll'
+            'totalHandledAll',
+            'alatDispersal'
         ));
     }
 }

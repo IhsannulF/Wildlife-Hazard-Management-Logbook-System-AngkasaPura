@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\DetailSatwa;
 use App\Models\JenisSatwa;
 use App\Models\Laporan;
+use App\Services\Risk\WhmpRiskMatrixService;
+use App\Support\RiskLevel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdfWrapper;
 use Carbon\Carbon;
@@ -15,7 +17,7 @@ class BeritaAcaraPdfService
 {
     public function __construct(
         private PdfMediaService $mediaService,
-        private IcaoRiskMatrixService $riskService,
+        private IcaoRiskMatrixService $legacyRiskService,
     ) {}
 
     /**
@@ -80,26 +82,7 @@ class BeritaAcaraPdfService
 
         $printedAtWib = now('Asia/Jakarta')->locale('id')->translatedFormat('d/m/Y H:i').' WIB';
 
-        $satwaCalculationInput = $laporan->detailSatwa->map(fn (DetailSatwa $ds): array => [
-            'nama' => $ds->nama_satwa,
-            'jumlah' => (int) $ds->jumlah,
-        ])->values()->all();
-
-        $riskBreakdown = $this->riskService->calculate(
-            $satwaCalculationInput,
-            $laporan->area_inspeksi,
-            $laporan->grid_lokasi
-        );
-
-        $recordedScore = $laporan->risk_score !== null && $laporan->risk_score > 0
-            ? (int) $laporan->risk_score
-            : $riskBreakdown['score'];
-
-        $recordedLevel = ! empty($laporan->risk_level)
-            ? strtolower((string) $laporan->risk_level)
-            : $this->riskService->determineLevel($recordedScore);
-
-        $riskStyle = static::resolveRiskStyle($recordedLevel);
+        $risk = $this->riskPayload($laporan);
 
         $satwaMatrix = [];
         $totalEkor = 0;
@@ -183,20 +166,7 @@ class BeritaAcaraPdfService
             'status_label' => $isValidated ? 'TERVALIDASI / SELESAI DITANGANI' : 'MENUNGGU VALIDASI / DALAM PENANGANAN',
             'status_short' => $isValidated ? 'TERVALIDASI' : 'MENUNGGU VALIDASI',
             'gps_coordinates' => $gpsCoordinates,
-            'risk' => [
-                'score' => $recordedScore,
-                'level' => $recordedLevel,
-                'label' => $this->riskService->getLabel($recordedLevel),
-                'probability' => $riskBreakdown['probability'],
-                'severity' => $riskBreakdown['severity'],
-                'zone_score' => $riskBreakdown['zone_score'],
-                'species_score' => $riskBreakdown['species_score'],
-                'total_satwa' => max($totalEkor, $riskBreakdown['total_satwa']),
-                'bg' => $riskStyle['bg'],
-                'border' => $riskStyle['border'],
-                'text' => $riskStyle['text'],
-                'badge_bg' => $riskStyle['badge_bg'],
-            ],
+            'risk' => $risk,
             'satwa_matrix' => $satwaMatrix,
             'total_spesies' => count($satwaMatrix),
             'total_ekor' => $totalEkor,
@@ -365,37 +335,53 @@ class BeritaAcaraPdfService
     }
 
     /**
-     * Petakan warna tema risiko ICAO agar konsisten antara Single BA dan Bundel Bulanan.
+     * Rincian risiko sesuai matriks yang dipakai saat laporan dibuat. Laporan matriks lama dihitung dengan
+     * rumus lama supaya isi Berita Acara yang sudah terbit tidak berubah.
      *
-     * @return array{bg: string, border: string, text: string, badge_bg: string}
+     * @return array<string, mixed>
      */
-    public static function resolveRiskStyle(string $level): array
+    private function riskPayload(Laporan $laporan): array
     {
-        return match (strtolower($level)) {
-            'kritis' => [
-                'bg' => '#fff1f2',
-                'border' => '#e11d48',
-                'text' => '#9f1239',
-                'badge_bg' => '#be123c',
-            ],
-            'tinggi' => [
-                'bg' => '#fffbeb',
-                'border' => '#d97706',
-                'text' => '#92400e',
-                'badge_bg' => '#d97706',
-            ],
-            'sedang' => [
-                'bg' => '#fefce8',
-                'border' => '#ca8a04',
-                'text' => '#854d0e',
-                'badge_bg' => '#a16207',
-            ],
-            default => [
-                'bg' => '#ecfdf5',
-                'border' => '#16a34a',
-                'text' => '#166534',
-                'badge_bg' => '#15803d',
-            ],
-        };
+        $isWhmp = RiskLevel::isWhmp($laporan->risk_level);
+        $totalSatwa = (int) $laporan->detailSatwa->sum(fn (DetailSatwa $ds): int => max(0, (int) $ds->jumlah));
+
+        if ($isWhmp) {
+            $detail = $laporan->risk_detail;
+            $level = $laporan->risk_level;
+            $score = (int) $laporan->risk_score;
+            $label = 'Matriks Tabel 2.10';
+            $factors = [
+                'Kemungkinan (P) / Dampak (D)' => $detail ? "{$detail['kemungkinan']} / {$detail['dampak']}" : '-',
+                'Satwa Penentu' => $detail['satwa'] ?? '-',
+                'Dasar Nilai' => WhmpRiskMatrixService::SOURCE_LABELS[$detail['sumber'] ?? ''] ?? '-',
+            ];
+        } else {
+            $breakdown = $this->legacyRiskService->calculate(
+                $laporan->detailSatwa->map(fn (DetailSatwa $ds): array => ['nama' => $ds->nama_satwa, 'jumlah' => (int) $ds->jumlah])->values()->all(),
+                $laporan->area_inspeksi,
+                $laporan->grid_lokasi
+            );
+            $score = $laporan->risk_score > 0 ? (int) $laporan->risk_score : $breakdown['score'];
+            $level = strtolower((string) $laporan->risk_level) ?: $this->legacyRiskService->determineLevel($score);
+            $label = $this->legacyRiskService->getLabel($level);
+            $totalSatwa = max($totalSatwa, $breakdown['total_satwa']);
+            $factors = [
+                'Probabilitas (P) × Keparahan (S)' => "{$breakdown['probability']} × {$breakdown['severity']}",
+                'Bobot Zona / Spesies' => "Z:{$breakdown['zone_score']} / Sp:{$breakdown['species_score']}",
+                'Total Satwa Terpantau' => "{$totalSatwa} ekor",
+            ];
+        }
+
+        return [
+            'score' => $score,
+            'max_score' => RiskLevel::maxScore($level),
+            'level' => $level,
+            'level_label' => RiskLevel::label($level),
+            'label' => $label,
+            'is_whmp' => $isWhmp,
+            'factors' => $factors,
+            'total_satwa' => $totalSatwa,
+            ...RiskLevel::pdfStyle($level),
+        ];
     }
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Laporan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -27,6 +28,8 @@ class ExampleTest extends TestCase
 
     public function test_user_can_authenticate_with_juanda123(): void
     {
+        User::query()->update(['password' => Hash::make('juanda123')]);
+
         // Test primary department accounts
         foreach (['admin', 'amc', 'pk', 'safety', 'security', 'admin.utama'] as $username) {
             $response = $this->post('/login', [

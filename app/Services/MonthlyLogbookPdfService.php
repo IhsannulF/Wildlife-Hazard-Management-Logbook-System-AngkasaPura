@@ -6,6 +6,7 @@ use App\Models\JenisSatwa;
 use App\Models\Laporan;
 use App\Models\Tanggapan;
 use App\Models\User;
+use App\Support\RiskLevel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdfWrapper;
 use Carbon\Carbon;
@@ -490,8 +491,9 @@ class MonthlyLogbookPdfService
                 'ekor' => $ba['total_ekor'],
                 'amunisi' => $ba['amunisi_terpakai'],
                 'risk_score' => $ba['risk']['score'],
-                'risk_level' => strtoupper((string) $ba['risk']['level']),
-                'risk_style' => BeritaAcaraPdfService::resolveRiskStyle((string) $ba['risk']['level']),
+                'risk_max_score' => $ba['risk']['max_score'],
+                'risk_level' => strtoupper($ba['risk']['level_label']),
+                'risk_style' => RiskLevel::pdfStyle($ba['risk']['level']),
                 'is_validated' => $ba['is_validated'],
                 'status_short' => $ba['status_short'],
             ];
@@ -533,12 +535,14 @@ class MonthlyLogbookPdfService
             'malam' => ['label' => 'Malam/Dini Hari (18:00–05:59 WIB)', 'laporan' => 0, 'ekor' => 0, 'color' => '#334155'],
         ];
 
-        $riskBuckets = [
-            'kritis' => ['label' => 'Kritis (High / Critical)', 'count' => 0, 'style' => BeritaAcaraPdfService::resolveRiskStyle('kritis')],
-            'tinggi' => ['label' => 'Tinggi (Elevated)', 'count' => 0, 'style' => BeritaAcaraPdfService::resolveRiskStyle('tinggi')],
-            'sedang' => ['label' => 'Sedang (Moderate)', 'count' => 0, 'style' => BeritaAcaraPdfService::resolveRiskStyle('sedang')],
-            'rendah' => ['label' => 'Rendah (Low Risk)', 'count' => 0, 'style' => BeritaAcaraPdfService::resolveRiskStyle('rendah')],
-        ];
+        $riskBuckets = [];
+        foreach ([...RiskLevel::WHMP_LEVELS, ...RiskLevel::LEGACY_LEVELS] as $level) {
+            $riskBuckets[$level] = [
+                'label' => RiskLevel::label($level).(RiskLevel::isWhmp($level) ? '' : ' (matriks lama)'),
+                'count' => 0,
+                'style' => RiskLevel::pdfStyle($level),
+            ];
+        }
 
         $taxonomyBuckets = [
             'burung' => ['label' => 'Avian / Burung', 'ekor' => 0, 'temuan' => 0, 'color' => '#007fa3'],
@@ -556,8 +560,7 @@ class MonthlyLogbookPdfService
         $totalEkor = 0;
         $totalAmunisi = 0;
         $totalFoto = 0;
-        $scoreSum = 0;
-        $maxRiskScore = 0;
+        $riskScores = ['whmp' => [], 'lama' => []];
 
         foreach ($baPayloads as $ba) {
             /** @var Laporan $lap */
@@ -565,9 +568,8 @@ class MonthlyLogbookPdfService
             $isValidated = (bool) $ba['is_validated'];
             $ekor = (int) $ba['total_ekor'];
             $amunisi = (int) $ba['amunisi_terpakai'];
-            $riskLevel = strtolower((string) $ba['risk']['level']);
-            $riskScore = (int) $ba['risk']['score'];
-            $isHighOrCritical = in_array($riskLevel, ['kritis', 'tinggi'], true);
+            $riskLevel = (string) $ba['risk']['level'];
+            $isHighOrCritical = RiskLevel::isHighPriority($riskLevel);
 
             if ($isValidated) {
                 $totalTervalidasi++;
@@ -575,14 +577,9 @@ class MonthlyLogbookPdfService
             $totalEkor += $ekor;
             $totalAmunisi += $amunisi;
             $totalFoto += count($ba['watermarked_photos']);
-            $scoreSum += $riskScore;
-            $maxRiskScore = max($maxRiskScore, $riskScore);
+            $riskScores[$ba['risk']['is_whmp'] ? 'whmp' : 'lama'][] = (int) $ba['risk']['score'];
 
-            if (isset($riskBuckets[$riskLevel])) {
-                $riskBuckets[$riskLevel]['count']++;
-            } else {
-                $riskBuckets['rendah']['count']++;
-            }
+            $riskBuckets[isset($riskBuckets[$riskLevel]) ? $riskLevel : 'rendah']['count']++;
 
             if ($lap->tanggal) {
                 $day = (int) $lap->tanggal->format('j');
@@ -687,6 +684,17 @@ class MonthlyLogbookPdfService
         }
         unset($slot);
 
+        // Skor 1–25 dan 1–12 tidak dirata-ratakan bersama: matriks WHMP diutamakan, kelas matriks lama hanya tampil bila ada isinya.
+        $usesLegacyScale = $riskScores['whmp'] === [] && $riskScores['lama'] !== [];
+        $scaleScores = $usesLegacyScale ? $riskScores['lama'] : $riskScores['whmp'];
+        $hiddenLevels = match (true) {
+            $usesLegacyScale => RiskLevel::WHMP_LEVELS,
+            $riskScores['lama'] === [] => RiskLevel::LEGACY_LEVELS,
+            default => [],
+        };
+        $riskBuckets = array_diff_key($riskBuckets, array_flip($hiddenLevels));
+        $highRiskCount = array_sum(array_column($dailyBuckets, 'kritis_tinggi'));
+
         foreach ($riskBuckets as &$rb) {
             $rb['pct'] = $totalLaporan > 0 ? round(($rb['count'] / $totalLaporan) * 100, 1) : 0.0;
         }
@@ -726,8 +734,12 @@ class MonthlyLogbookPdfService
                 'total_ekor' => $totalEkor,
                 'total_amunisi' => $totalAmunisi,
                 'total_foto' => $totalFoto,
-                'avg_risk_score' => $totalLaporan > 0 ? round($scoreSum / $totalLaporan, 1) : 0.0,
-                'max_risk_score' => $maxRiskScore,
+                'avg_risk_score' => $scaleScores !== [] ? round(array_sum($scaleScores) / count($scaleScores), 1) : 0.0,
+                'max_risk_score' => $scaleScores !== [] ? max($scaleScores) : 0,
+                'risk_scale' => $usesLegacyScale ? 12 : 25,
+                'risk_matrix_name' => RiskLevel::matrixName($usesLegacyScale ? 'rendah' : 'low'),
+                'risk_scored_count' => count($scaleScores),
+                'high_risk_count' => $highRiskCount,
                 'hotspot_grid' => $topGrids[0]['grid'] ?? '-',
                 'hotspot_area' => $topGrids[0]['area'] ?? '-',
                 'dominant_species' => $topSpecies[0]['nama_satwa'] ?? '-',
@@ -890,24 +902,26 @@ class MonthlyLogbookPdfService
         );
 
         $paragraph2 = sprintf(
-            'Sepanjang bulan %s, tercatat sebanyak %d Berita Acara kejadian dengan akumulasi populasi terpantau sebesar %d ekor satwa liar dan %d foto dokumentasi terverifikasi. Dari total laporan tersebut, %d dokumen (%s%%) telah disahkan oleh Pejabat Validator / Safety Manager dengan rata-rata skor risiko ICAO sebesar %s/12 serta total konsumsi %d butir/dentuman amunisi dispersal.',
+            'Sepanjang bulan %s, tercatat sebanyak %d Berita Acara kejadian dengan akumulasi populasi terpantau sebesar %d ekor satwa liar dan %d foto dokumentasi terverifikasi. Dari total laporan tersebut, %d dokumen (%s%%) telah disahkan oleh Pejabat Validator / Safety Manager dengan rata-rata skor risiko %s sebesar %s/%d (%d Berita Acara) serta total konsumsi %d butir/dentuman amunisi dispersal.',
             $periodeLabel,
             $kpi['total_laporan'],
             $kpi['total_ekor'],
             $kpi['total_foto'],
             $kpi['total_tervalidasi'],
             number_format((float) $kpi['persen_tervalidasi'], 1),
+            $kpi['risk_matrix_name'],
             number_format((float) $kpi['avg_risk_score'], 1),
+            $kpi['risk_scale'],
+            $kpi['risk_scored_count'],
             $kpi['total_amunisi']
         );
 
-        $highRiskCount = ($stats['risk_breakdown']['kritis']['count'] ?? 0) + ($stats['risk_breakdown']['tinggi']['count'] ?? 0);
         $paragraph3 = sprintf(
-            'Secara spasial dan biologis, konsentrasi temuan tertinggi teridentifikasi pada Grid %s (%s) dengan spesies paling dominan yaitu %s. Terdapat %d kejadian berkategori Risiko Kritis/Tinggi yang menuntut pengawasan intensif petugas sisi udara bersama Tower ATC.',
+            'Secara spasial dan biologis, konsentrasi temuan tertinggi teridentifikasi pada Grid %s (%s) dengan spesies paling dominan yaitu %s. Terdapat %d kejadian pada dua kelas risiko teratas yang menuntut pengawasan intensif petugas sisi udara bersama Tower ATC.',
             $kpi['hotspot_grid'],
             $kpi['hotspot_area'],
             $kpi['dominant_species'],
-            $highRiskCount
+            $kpi['high_risk_count']
         );
 
         $recommendation = $kpi['total_pending'] > 0

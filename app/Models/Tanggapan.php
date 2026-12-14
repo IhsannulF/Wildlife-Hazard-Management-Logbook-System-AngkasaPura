@@ -19,6 +19,16 @@ class Tanggapan extends Model
         'isi',
     ];
 
+    /**
+     * Waktu tanggapan dikirim dalam WIB, misalnya "13 Des 2026, 09:15 WIB".
+     */
+    public function sentAtText(): string
+    {
+        return $this->created_at
+            ? $this->created_at->copy()->timezone(config('whms_risk.zona_waktu'))->translatedFormat('d M Y, H:i').' WIB'
+            : '-';
+    }
+
     public function laporan(): BelongsTo
     {
         return $this->belongsTo(Laporan::class, 'laporan_id');

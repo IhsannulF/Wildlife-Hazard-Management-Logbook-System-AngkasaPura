@@ -34,6 +34,10 @@ class DashboardController extends Controller
         $endDate = $request->query('end_date', $request->query('tanggal_akhir', ''));
 
         $totalLaporan = Laporan::count();
+        $laporanBulanIni = Laporan::query()
+            ->whereYear('tanggal', now(config('whms_risk.zona_waktu'))->year)
+            ->whereMonth('tanggal', now(config('whms_risk.zona_waktu'))->month)
+            ->count();
         $belum = Laporan::where('status', 'belum')->orWhereNull('status')->count();
         $ditangani = Laporan::where('status', 'sudah')->count();
         // Kartu "Mitigasi Telah Ditangani": dihitung dari data, bukan angka tetap.
@@ -70,9 +74,9 @@ class DashboardController extends Controller
             $q->where('nama_satwa', 'like', '%Biawak%')
                 ->orWhere('nama_satwa', 'like', '%Ular%');
         })->count();
-        $pctBurung = $totalSatwa > 0 ? round(($burungCount / $totalSatwa) * 100) : 62;
-        $pctReptil = $totalSatwa > 0 ? round(($reptilCount / $totalSatwa) * 100) : 24;
-        $pctMamalia = $totalSatwa > 0 ? max(0, 100 - ($pctBurung + $pctReptil)) : 14;
+        $pctBurung = $totalSatwa > 0 ? round(($burungCount / $totalSatwa) * 100) : 0;
+        $pctReptil = $totalSatwa > 0 ? round(($reptilCount / $totalSatwa) * 100) : 0;
+        $pctMamalia = $totalSatwa > 0 ? max(0, 100 - ($pctBurung + $pctReptil)) : 0;
 
         $statistikTahunTersedia = $birdStatistics->availableYears();
         $statistikTahun = (int) $request->query('tahun', (string) ($statistikTahunTersedia[0] ?? now()->year));
@@ -83,11 +87,7 @@ class DashboardController extends Controller
         $peringatanKualitasData = $dataQuality->warnings();
 
         $query = Laporan::with(['user', 'detailSatwa.fotoLaporan', 'fotoLaporan', 'tanggapan'])
-            ->orderByRaw("CASE WHEN status = 'belum' OR status IS NULL THEN 0 ELSE 1 END")
-            ->orderByRaw("CASE risk_level WHEN 'kritis' THEN 1 WHEN 'tinggi' THEN 2 WHEN 'sedang' THEN 3 ELSE 4 END")
-            ->orderBy('risk_score', 'desc')
-            ->orderBy('tanggal', 'desc')
-            ->orderBy('id', 'desc');
+            ->orderByHandlingPriority();
 
         if (! empty($search) && is_scalar($search)) {
             $this->applySearchFilter($query, (string) $search);
@@ -138,6 +138,7 @@ class DashboardController extends Controller
 
         return view('admin.dashboard', compact(
             'totalLaporan',
+            'laporanBulanIni',
             'belum',
             'ditangani',
             'laporans',
@@ -270,16 +271,12 @@ class DashboardController extends Controller
                 $burungCount++;
             }
         }
-        $pctBurung = $totalSatwa > 0 ? round(($burungCount / $totalSatwa) * 100) : 90;
-        $pctReptil = $totalSatwa > 0 ? round(($reptilCount / $totalSatwa) * 100) : 8;
-        $pctMamalia = $totalSatwa > 0 ? max(0, 100 - ($pctBurung + $pctReptil)) : 2;
+        $pctBurung = $totalSatwa > 0 ? round(($burungCount / $totalSatwa) * 100) : 0;
+        $pctReptil = $totalSatwa > 0 ? round(($reptilCount / $totalSatwa) * 100) : 0;
+        $pctMamalia = $totalSatwa > 0 ? max(0, 100 - ($pctBurung + $pctReptil)) : 0;
 
         $query = Laporan::with(['user', 'detailSatwa.fotoLaporan', 'fotoLaporan', 'tanggapan'])
-            ->orderByRaw("CASE WHEN status = 'belum' OR status IS NULL THEN 0 ELSE 1 END")
-            ->orderByRaw("CASE risk_level WHEN 'kritis' THEN 1 WHEN 'tinggi' THEN 2 WHEN 'sedang' THEN 3 ELSE 4 END")
-            ->orderBy('risk_score', 'desc')
-            ->orderBy('tanggal', 'desc')
-            ->orderBy('id', 'desc');
+            ->orderByHandlingPriority();
 
         if (! empty($search) && is_scalar($search)) {
             $this->applySearchFilter($query, (string) $search);
@@ -531,7 +528,7 @@ class DashboardController extends Controller
                 'author_role' => $authorRole,
                 'is_admin' => $t->user ? $t->user->role === 'admin' : false,
                 'created_at' => $t->created_at?->format('Y-m-d H:i:s'),
-                'created_at_human' => $t->created_at ? $t->created_at->translatedFormat('d M Y, H:i').' WIB' : '-',
+                'created_at_human' => $t->sentAtText(),
             ];
         }
 
@@ -543,6 +540,7 @@ class DashboardController extends Controller
         $extraFieldsDef = FormField::where('aktif', true)->whereNotIn('nama_field', $standardFields)->get();
 
         $data = $laporan->toArray();
+        $data['risk_display'] = $laporan->riskDisplay();
         $data['nama_user'] = $laporan->user ? ($laporan->user->namalengkap ?: $laporan->user->username) : '-';
         $data['validator_name'] = $laporan->validator ? ($laporan->validator->namalengkap ?: $laporan->validator->username) : null;
         $data['validator_jabatan'] = $laporan->validator ? $laporan->validator->validator_display_title : null;

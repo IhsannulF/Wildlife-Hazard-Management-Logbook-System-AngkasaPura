@@ -253,7 +253,7 @@
               <tr class="hover:bg-slate-50/70 transition-colors">
                 <td class="py-3 px-4">
                   <div class="font-bold text-slate-800">{{ $p->tanggal_prediksi?->format('d M Y') }}</div>
-                  <div class="text-[11px] text-slate-400 font-mono mt-0.5">{{ $p->waktu_analisis?->format('H:i') }} WIB ({{ $p->durasi_ms ?? 0 }} ms)</div>
+                  <div class="text-[11px] text-slate-400 font-mono mt-0.5">{{ $p->waktu_analisis?->copy()->timezone(config('whms_risk.zona_waktu'))->format('H:i') ?? '-' }} WIB ({{ $p->durasi_ms ?? 0 }} ms)</div>
                 </td>
                 <td class="py-3 px-4">
                   <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold {{ $p->trigger === 'terjadwal' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-blue-50 text-blue-700 border border-blue-200' }}">

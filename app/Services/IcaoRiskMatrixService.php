@@ -8,6 +8,10 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * Matriks risiko lama (P × S, skor 1–12). Hanya untuk menampilkan rincian laporan sebelum matriks WHMP dipakai;
+ * laporan baru dinilai oleh WhmpRiskMatrixService.
+ */
 class IcaoRiskMatrixService
 {
     private const HOTSPOT_CACHE_KEY = 'icao.hotspot_grids';

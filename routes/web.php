@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Admin\AiPrediksiController as AdminAiPrediksiController;
 use App\Http\Controllers\Admin\AmbangZonasiController;
+use App\Http\Controllers\Admin\AttractorController as AdminAttractorController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FormInspeksiController;
 use App\Http\Controllers\Admin\HistoriBirdstrikeController as AdminHistoriBirdstrikeController;
 use App\Http\Controllers\Admin\KepadatanPenerbanganController as AdminKepadatanPenerbanganController;
 use App\Http\Controllers\Admin\ManajemenController as AdminManajemenController;
+use App\Http\Controllers\Admin\MitigasiController as AdminMitigasiController;
 use App\Http\Controllers\Admin\PeluangBirdstrikeController as AdminPeluangBirdstrikeController;
 use App\Http\Controllers\Admin\PengusiranController as AdminPengusiranController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
@@ -16,6 +18,8 @@ use App\Http\Controllers\AiIdentifikasiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FotoBuktiController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\TanggapanController;
 use App\Http\Controllers\TindakanPengusiranController;
 use App\Http\Controllers\UserDashboardController;
@@ -34,6 +38,12 @@ Route::get('/', function () {
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Profil akun: data diri, ganti password, dan logout (pegawai & admin)
+Route::middleware(['auth', 'role:pegawai,admin'])->group(function () {
+    Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
+    Route::put('/profil/password', [PasswordController::class, 'update'])->middleware('throttle:10,1')->name('password.update');
+});
 
 // Rute Offline Fallback Page (PWA)
 Route::view('/offline', 'errors.offline')->name('offline');
@@ -70,6 +80,16 @@ Route::middleware(['auth', 'role:pegawai,admin'])->group(function () {
     Route::post('/pengusiran', [TindakanPengusiranController::class, 'store'])->name('pengusiran.store');
 });
 
+// Foto mitigasi privat; berada di bawah /storage/uploads/ agar tidak disimpan cache service worker
+Route::get('/storage/uploads/mitigasi/{mitigasi}/{sisi}', [AdminMitigasiController::class, 'photo'])
+    ->whereIn('sisi', ['sebelum', 'sesudah'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.mitigasi.foto');
+Route::get('/storage/uploads/attractor/{attractor}', [AdminAttractorController::class, 'photo'])
+    ->whereNumber('attractor')
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.attractor.foto');
+
 // Rute Pegawai
 Route::middleware(['auth', 'role:pegawai'])->group(function () {
     Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('user.dashboard');
@@ -93,6 +113,20 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/laporan/{id}/delete', [AdminDashboardController::class, 'destroy'])->name('laporan.delete');
 
     Route::get('/statistik', [AdminStatistikController::class, 'index'])->name('statistik');
+    Route::get('/statistik/ringkasan-pdf', [AdminReportController::class, 'downloadExecutiveSummary'])->name('statistik.ringkasan-pdf');
+
+    // PRD v2.1 F7: Mitigasi per grid / titik pengamatan
+    Route::get('/mitigasi', [AdminMitigasiController::class, 'index'])->name('mitigasi.index');
+    Route::post('/mitigasi', [AdminMitigasiController::class, 'store'])->name('mitigasi.store');
+    Route::put('/mitigasi/{mitigasi}', [AdminMitigasiController::class, 'update'])->name('mitigasi.update');
+    Route::delete('/mitigasi/{mitigasi}', [AdminMitigasiController::class, 'destroy'])->name('mitigasi.destroy');
+
+    // PRD v2.1 F8: Master attractor
+    Route::get('/attractor', [AdminAttractorController::class, 'index'])->name('attractor.index');
+    Route::post('/attractor', [AdminAttractorController::class, 'store'])->name('attractor.store');
+    Route::put('/attractor/{attractor}', [AdminAttractorController::class, 'update'])->name('attractor.update');
+    Route::patch('/attractor/{attractor}/status', [AdminAttractorController::class, 'toggle'])->name('attractor.toggle');
+    Route::delete('/attractor/{attractor}', [AdminAttractorController::class, 'destroy'])->name('attractor.destroy');
     Route::put('/statistik/ambang-zonasi', AmbangZonasiController::class)->name('statistik.ambang-zonasi');
 
     // Pengaturan isian form inspeksi pegawai

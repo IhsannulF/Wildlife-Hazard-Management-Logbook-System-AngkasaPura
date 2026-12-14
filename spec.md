@@ -320,6 +320,8 @@ Seluruh antarmuka web dilindungi oleh middleware keamanan Laravel dengan pembagi
 ## 4. Algoritma & Logika Bisnis (Business Logic Specs)
 
 ### 4.1 Algoritma Matriks Penilaian Risiko Bahaya Satwa (*ICAO Doc 9137*)
+
+> **Digantikan 13 Des 2026:** laporan baru memakai matriks 5×5 WHMP Juanda 2025 (skor 1–25, kelas `low`–`high`) lewat `WhmpRiskMatrixService` dan `config/whmp.php`; lihat `prd_whmp_compliance.md` W2. Rumus di bawah hanya berlaku untuk laporan lama (`laporan.risk_matrix` kosong).
 Kalkulasi otomatis risiko bahaya satwa dihitung saat *event* penyimpanan laporan (`LaporanController@store`):
 
 $$\text{Risk Score} = \text{Severity Weight } (S) \times \text{Probability Weight } (P)$$
@@ -368,7 +370,9 @@ flowchart TD
 ---
 
 ### 4.2 Algoritma Bounding-Box Geofencing (GPS to Grid Bandara)
-Untuk mengubah koordinat numerik gawai petugas (`Latitude`, `Longitude`) menjadi kode Grid Bandara (Baris `A-L`, Kolom `1-29`), sistem menggunakan pemetaan batas kotak bujur-lintang:
+> **Diperbarui 13 Desember 2026 (FR-0.8).** Pseudocode di bawah tidak dipakai: kotak batasnya hanya ± 3,3 × 1,1 km, sedangkan gridmap ± 5,8 × 2,4 km (sel 200 m, skala tercetak di L-29) dan diputar mengikuti arah runway (99,3°). Implementasi: `App\Support\AirportGridGeometry::gpsTransform()` memakai koordinat kedua threshold runway di `config/whms_risk.php`; tombol "Lokasi Saya" di form inspeksi memakai koefisien yang sama di perangkat sehingga tetap bekerja offline.
+
+Untuk mengubah koordinat numerik gawai petugas (`Latitude`, `Longitude`) menjadi kode Grid Bandara (Baris `A-L`, Kolom `1-29`), rancangan awal menggunakan pemetaan batas kotak bujur-lintang:
 
 ```javascript
 // Pseudocode Geofencing Matriks Grid Bandara
@@ -650,7 +654,7 @@ Berikut adalah standardisasi nama glif Google Material Symbols yang wajib diguna
   * `Kolom J`: Koordinat GPS Bujur (`Longitude`)
   * `Kolom K`: Nama Spesies Satwa
   * `Kolom L`: Jumlah Individu (`Ekor`)
-  * `Kolom M`: Skor Risiko ICAO (`1 - 12`)
+  * `Kolom M`: Kelas dan skor risiko WHMP (`1 - 25`; laporan lama `1 - 12`)
   * `Kolom N`: Tingkat Kategori Bahaya (`Rendah / Sedang / Tinggi / Kritis`)
   * `Kolom O`: Perilaku / Aktivitas Satwa
   * `Kolom P`: Metode Pengusiran Satwa
@@ -700,7 +704,7 @@ graph LR
 | ID Pengujian | Kasus Uji | Metode & Ekspektasi |
 | :--- | :--- | :--- |
 | `TEST-AUTH-01` | Role Middleware Protection | Akun `pegawai` yang mengakses `/admin` dialihkan dengan kode respons 403 / Redirect aman. |
-| `TEST-RISK-01` | Kalkulasi Matriks Risiko ICAO | Input 10 ekor Burung Kuntul di Runway menghasilkan skor risiko $\ge 10$ dan kategori `kritis`. |
+| `TEST-RISK-01` | Kalkulasi Matriks Risiko ICAO | Input Burung Cangak Abu menghasilkan skor 25 dan kelas `high` (WHMP Tabel 2.10–2.11). |
 | `TEST-FEED-01` | Thread Tanggapan Dua Arah | Tanggapan admin muncul secara *real-time* di modal riwayat laporan pegawai bersangkutan. |
 | `TEST-SYNC-01` | PWA Offline Sync Deduplication | Pengunggahan draf dengan `offline_sync_id` yang sama ditolak peladen untuk mencegah duplikasi data. |
 | `TEST-PDF-01` | Server-side PDF Compilation | Berita Acara PDF berhasil digenerate dalam format A4 murni lengkap dengan gambar tanda tangan dan logo. |
@@ -712,7 +716,7 @@ graph LR
 
 ## 9. Spesifikasi Revisi v2.1 — Zonasi Risiko & Prediksi Bird Strike
 
-Bagian ini menerjemahkan [`prd_revisi_birdstrike.md`](prd_revisi_birdstrike.md) ke spesifikasi teknis. Bila berbeda dengan bagian 1–8, bagian ini yang berlaku (mengikuti masukan Pak Bagus). Matriks ICAO §4.1 tetap dipakai untuk skor per laporan dan Berita Acara; prediksi bird strike memakai §9.2.
+Bagian ini menerjemahkan [`prd_revisi_birdstrike.md`](prd_revisi_birdstrike.md) ke spesifikasi teknis. Bila berbeda dengan bagian 1–8, bagian ini yang berlaku (mengikuti masukan Pak Bagus). Skor per laporan dan Berita Acara memakai matriks WHMP (lihat catatan §4.1); prediksi bird strike memakai §9.2.
 
 ### 9.1 Kamus Data Tambahan
 
@@ -764,7 +768,7 @@ $$\text{logit}(p) = \beta_0 + \beta_1 x_{hujan} + \beta_2 x_{angin} + \beta_3 x_
 | :--- | :--- |
 | `beta.konstanta` / `hujan` / `angin_silang` / `traffic` / `kawanan` / `pengusiran` / `jam_aktif` | −5,0 / 0,4 / 0,3 / 0,3 / 1,2 / −0,7 / 0,5 |
 | `kategori` | rendah < 0,10 ≤ sedang ≤ 0,25 < tinggi |
-| `jam_aktif` | 05:00–08:00, 16:00–18:00 |
+| `jam_aktif` | 05:00–10:00, 16:00–18:00 (disesuaikan dengan WHMP hlm. 14) |
 | `w_jarak` (m) | ≤ 300 atau approach: 3,0 · ≤ 1.000: 1,0 · ≤ 2.000: 0,3 · > 2.000: 0,1 |
 | `w_spesies` | kecil 1,0 · sedang 1,5 · besar/berkelompok 2,0 |
 | `peluruhan_kawanan_menit` | 60 (half-life) |
@@ -789,8 +793,8 @@ Kelas awal: < 10 Rendah, 10–< 20 Sedang, 20–< 30 Tinggi, ≥ 30 Sangat Tingg
 Implementasi:
 * Hanya burung yang dihitung. N̄ = Σ ekor ÷ jumlah catatan burung di grid; W_spesies dirata-rata menurut jumlah ekor.
 * W_spesies memakai kata kunci nama di `config/whms_risk.php` (`zonasi.w_spesies`), bukan kolom `jenis_satwa.ukuran`, karena nama di laporan tidak selalu sama dengan master jenis satwa.
-* `grid_cell` diisi dari geometri gridmap (`App\Support\AirportGridGeometry`: runway kolom 5–25, garis tengah di batas bawah baris G, sel 142,9 × 142,9 m = 3.000 m ÷ 21 kolom pada gambar gridmap; kerucut approach setengah lebar 150 m + divergensi 15%) dengan `terkalibrasi = false` sampai dicocokkan dengan aerodrome chart.
-* W_attractor = 1,0 sampai F8 tersedia.
+* `grid_cell` diisi dari geometri gridmap (`App\Support\AirportGridGeometry`: runway kolom 8–22, garis tengah di batas bawah baris G, sel 200 × 200 m sesuai skala tercetak di gridmap; kerucut approach setengah lebar 150 m + divergensi 15%) dengan `terkalibrasi = false` sampai dicocokkan dengan aerodrome chart.
+* W_attractor = 1,2 (`zonasi.w_attractor`) bila grid berada di cakupan attractor aktif atau 8 grid sekelilingnya, selain itu 1,0; attractor bertumpuk tetap 1,2. Status attractor dilihat pada akhir periode yang ditampilkan (paling lambat hari ini). Berlaku untuk skor grid dan warna heatmap; peluang F2 tidak memakai bobot ini.
 * W_jarak menurun mulus (permintaan tim, menggantikan tabel bertingkat PRD §7.1): W = 0,3 + 2,7 × e^(−jarak/400 m); kerucut approach tetap 3,0. Atribut grid dihitung ulang dengan `php artisan grid:sinkron-geometri` (sel `terkalibrasi` dilewati).
 * Heatmap peta mewarnai seluruh 348 sel: aktivitas burung (N̄ × W_spesies) tiap grid disebar ke sel sekitarnya dengan kernel Gauss (σ = 1 sel, radius 2, diambil pengaruh terbesar), dikali W_jarak sel tujuan, lalu diklasifikasi dengan ambang yang sama. Skor per grid di tabel/panel tetap S_grid tanpa penghalusan.
 * Data demo 12 bulan: `php artisan db:seed --class=DemoTemuanBurungSeeder` (ditandai `extra_data.data_demo`, nomor `DEMO/…`); hapus dengan `DEMO_HAPUS_SAJA=true` pada seeder yang sama.

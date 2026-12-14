@@ -8,6 +8,7 @@ use App\Models\FormFieldOption;
 use App\Models\JenisSatwa;
 use App\Models\User;
 use App\Services\ImageUploadService;
+use App\Support\PasswordPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -281,17 +282,18 @@ class ManajemenController extends Controller
         $validated = $request->validate([
             'namalengkap' => 'required|string|max:100',
             'username' => 'required|string|max:50|unique:users,username',
-            'password' => 'required|string|min:6',
+            'password' => ['required', 'string', PasswordPolicy::rule()],
             'role' => 'required|in:admin,pegawai',
             'jabatan' => 'nullable|string|max:100',
             'tanda_tangan' => User::signatureDataUriRules(),
             'tanda_tangan_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:1024',
-        ]);
+        ], PasswordPolicy::messages('password'));
 
         User::create([
             'namalengkap' => trim($validated['namalengkap']),
             'username' => trim($validated['username']),
             'password' => Hash::make($validated['password']),
+            'wajib_ganti_password' => true,
             'role' => $validated['role'],
             'jabatan' => ($validated['jabatan'] ?? null) ?: ($validated['role'] === 'admin' ? 'Administrator' : 'Pegawai Lapangan'),
             'tanda_tangan' => $this->resolveUserSignature($request, null),
@@ -308,13 +310,13 @@ class ManajemenController extends Controller
         $validated = $request->validate([
             'namalengkap' => 'required|string|max:100',
             'username' => 'required|string|max:50|unique:users,username,'.$id,
-            'password' => 'nullable|string|min:6',
+            'password' => ['nullable', 'string', PasswordPolicy::rule()],
             'role' => 'required|in:admin,pegawai',
             'jabatan' => 'nullable|string|max:100',
             'tanda_tangan' => User::signatureDataUriRules(),
             'tanda_tangan_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:1024',
             'remove_tanda_tangan' => 'nullable|boolean',
-        ]);
+        ], PasswordPolicy::messages('password'));
 
         $user->namalengkap = trim($validated['namalengkap']);
         $user->username = trim($validated['username']);
@@ -324,6 +326,7 @@ class ManajemenController extends Controller
 
         if (! empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
+            $user->wajib_ganti_password = ! $user->is($request->user());
         }
 
         $user->save();

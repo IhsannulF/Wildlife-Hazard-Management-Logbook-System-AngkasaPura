@@ -136,7 +136,7 @@ Buka browser di: `http://127.0.0.1:8000`
 
 ### 🔑 Akun Bawaan
 
-Password awal semua akun: **`juanda123`**. Segera ganti setelah login pertama.
+Password awal semua akun: **`juanda123`**. Sistem mewajibkan password ini diganti saat login pertama.
 
 | Username | Peran |
 | --- | --- |

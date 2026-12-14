@@ -7,7 +7,7 @@
         Log Sesi Patroli Sisi Udara
       </h2>
       <p class="font-body-sm text-body-sm text-secondary">
-        Rekaman per sesi patroli runway, perimeter, dan koordinasi dengan ATC Airside Juanda.
+        Rekaman per sesi patroli runway, perimeter, dan area sisi udara Juanda.
       </p>
     </div>
     <div class="flex items-center gap-3 flex-wrap">
@@ -40,7 +40,6 @@
           <th class="py-3 px-3.5">ID Patroli</th>
           <th class="py-3 px-3.5">Tanggal &amp; Waktu</th>
           <th class="py-3 px-3.5">Petugas Pelapor</th>
-          <th class="py-3 px-3.5 text-center">Call ATC</th>
           <th class="py-3 px-3.5">Cuaca</th>
           <th class="py-3 px-3.5">Area &amp; Grid</th>
           <th class="py-3 px-3.5">Temuan Satwa</th>
@@ -67,20 +66,13 @@
             <!-- Tanggal & Waktu -->
             <td class="py-3 px-3.5 whitespace-nowrap">
               <div class="font-semibold text-on-surface">{{ $lap->tanggal ? $lap->tanggal->format('d/m/Y') : '-' }}</div>
-              <div class="text-secondary text-[11px]">{{ $lap->created_at ? $lap->created_at->format('H:i:s') : '08:00:00' }} WIB</div>
+              <div class="text-secondary text-[11px]">{{ $lap->observationTime() ? $lap->observationTime() . ' WIB' : '-' }}</div>
             </td>
 
             <!-- Petugas -->
             <td class="py-3 px-3.5">
               <div class="font-semibold text-on-surface">{{ $lap->nama_petugas }}</div>
               <div class="text-secondary text-[11px]">{{ $lap->unit_kerja ?: 'AMC Airside' }}</div>
-            </td>
-
-            <!-- Call ATC -->
-            <td class="py-3 px-3.5 text-center whitespace-nowrap">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                TIDAK
-              </span>
             </td>
 
             <!-- Cuaca -->
@@ -151,7 +143,7 @@
           </tr>
         @empty
           <tr>
-            <td colspan="9" class="text-center py-10 text-secondary">
+            <td colspan="8" class="text-center py-10 text-secondary">
               Tidak ada data sesi patroli yang ditemukan.
             </td>
           </tr>

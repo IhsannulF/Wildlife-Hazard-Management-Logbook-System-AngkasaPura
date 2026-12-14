@@ -8,12 +8,12 @@
       <div class="absolute top-0 left-0 right-0 h-1 bg-injourney-teal"></div>
       <div class="flex items-start justify-between">
         <div>
-          <p class="text-[10px] sm:text-[11px] uppercase text-secondary tracking-wider font-bold">Total Temuan Bulan Ini</p>
+          <p class="text-[10px] sm:text-[11px] uppercase text-secondary tracking-wider font-bold">Total Satwa Tercatat</p>
           <div class="flex items-baseline gap-1.5 mt-1">
-            <span class="text-lg sm:text-xl font-bold text-on-surface">{{ number_format($totalSatwaQty ?? 0) }}</span>
+            <span class="text-lg sm:text-xl font-bold text-on-surface">{{ number_format($totalSatwaQty ?? 0, 0, ',', '.') }}</span>
             <span class="text-xs font-semibold text-secondary">Ekor</span>
-            <span class="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-semibold flex items-center gap-0.5">
-              <span class="material-symbols-outlined text-xs">arrow_upward</span> {{ $totalLaporan ?? 0 }} Sesi
+            <span class="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-semibold">
+              {{ $totalLaporan ?? 0 }} laporan
             </span>
           </div>
         </div>
@@ -22,9 +22,9 @@
         </div>
       </div>
       <div class="mt-2.5 pt-2.5 border-t border-border-subtle flex items-center justify-between text-[11px] text-secondary">
-        <span>Burung: <strong class="text-on-surface font-semibold">{{ $pctBurung ?? 90 }}%</strong></span>
-        <span>Reptil: <strong class="text-on-surface font-semibold">{{ $pctReptil ?? 8 }}%</strong></span>
-        <span>Mamalia: <strong class="text-on-surface font-semibold">{{ $pctMamalia ?? 2 }}%</strong></span>
+        <span>Burung: <strong class="text-on-surface font-semibold">{{ $pctBurung ?? 0 }}%</strong></span>
+        <span>Reptil: <strong class="text-on-surface font-semibold">{{ $pctReptil ?? 0 }}%</strong></span>
+        <span>Mamalia: <strong class="text-on-surface font-semibold">{{ $pctMamalia ?? 0 }}%</strong></span>
       </div>
     </div>
 

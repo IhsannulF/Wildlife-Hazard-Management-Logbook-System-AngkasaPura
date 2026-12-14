@@ -19,20 +19,29 @@ return [
         // Heading magnetik RWY 10/28 Juanda; arah sebaliknya (280°) memberi angin silang yang sama.
         'heading_derajat' => (int) env('AIRPORT_RUNWAY_HEADING', 100),
 
-        // Posisi runway pada gridmap yang sudah ada (admin/statistik): kolom 5–25, garis tengah
-        // di batas bawah baris G. Perkiraan dari gridmap, wajib dikalibrasi dengan aerodrome chart.
-        'kolom_awal' => 5,
-        'kolom_akhir' => 25,
-        'baris_garis_tengah' => 'G',
+        'panjang_m' => 3000,
+
+        // Posisi runway pada gambar gridmap, dalam satuan sel dari sudut kiri atas A-1: marka threshold
+        // RWY 10 terbaca di 7,09 (awal kolom 8), RWY 28 di 22,09 (akhir kolom 22), garis tengah di batas G/H.
+        'mulai_kolom' => 7.09,
+        'garis_tengah_baris' => 7.0,
+
+        // Koordinat threshold dari data navigasi publik (07°22'39.54"S 112°46'24.41"E dan 07°22'55.25"S 112°48'00.97"E);
+        // jarak keduanya 3.000 m dan segaris dengan runway OpenStreetMap. Ganti bila nilai AIP resmi berbeda,
+        // lalu jalankan `php artisan grid:sinkron-geometri`.
+        'threshold' => [
+            '10' => ['lat' => -7.3776500, 'lng' => 112.7734472],
+            '28' => ['lat' => -7.3820139, 'lng' => 112.8002694],
+        ],
     ],
 
     /*
-    | Ukuran sel gridmap A–L × 1–29. Pada gambar gridmap runway 3.000 m membentang
-    | 21 kolom (5–25) dan sel berbentuk persegi, jadi 1 sel ≈ 3.000 ÷ 21 ≈ 142,9 m.
+    | Ukuran sel gridmap A–L × 1–29: skala "200 M" tercetak di sel L-29, dan cocok dengan
+    | jarak marka threshold pada gambar (486 piksel = 3.000 m, 1 sel = 32,4 piksel).
     */
     'grid' => [
-        'lebar_sel_m' => 142.9,
-        'tinggi_sel_m' => 142.9,
+        'lebar_sel_m' => 200,
+        'tinggi_sel_m' => 200,
     ],
 
     /*
@@ -71,8 +80,8 @@ return [
             'kecil' => ['bobot' => 1.0, 'kata_kunci' => []],
         ],
 
-        // F8 (attractor) belum ada; bobot 1,2 dipakai setelah master attractor tersedia.
-        'w_attractor' => 1.0,
+        // F8: bobot grid yang dipengaruhi attractor aktif (cakupannya + 8 grid sekeliling); grid lain 1,0.
+        'w_attractor' => 1.2,
 
         // Batas bawah tiap kelas; dapat diubah admin di halaman statistik (tabel `pengaturan`).
         // PRD awal 3/9/15 membuat hampir semua grid merah karena kawanan lapangan rata-rata ±11 ekor;
@@ -123,8 +132,9 @@ return [
         'pembagi_angin_kt' => 10,
         'pembagi_traffic' => 10,
 
-        // Jam aktif burung (WIB), batas akhir tidak termasuk: 05.00–08.00 dan 16.00–18.00.
-        'jam_aktif' => [[5, 8], [16, 18]],
+        // Jam aktif burung (WIB), batas akhir tidak termasuk: 05.00–10.00 dan 16.00–18.00. Mencakup pergerakan
+        // cangak 06–08, blekok 07–10, kuntul 08–10, dan sore 16.30–17.30 di WHMP Gambar 2.3 (hlm. 14).
+        'jam_aktif' => [[5, 10], [16, 18]],
 
         // Traffic slot = rata-rata jam yang sama dalam `traffic_minggu` minggu terakhir yang ada datanya.
         'traffic_minggu' => 4,

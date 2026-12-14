@@ -3,9 +3,10 @@
 
 | Informasi Dokumen | Keterangan |
 | :--- | :--- |
-| **Versi** | 2.1 (revisi atas `prd.md` v2.0 dan `spec.md` 2.0.0-PROD); diperbarui 26 Nov 2026 sesuai hasil implementasi F0–F1 |
+| **Versi** | 2.1 (revisi atas `prd.md` v2.0 dan `spec.md` 2.0.0-PROD); diperbarui 13 Des 2026 sesuai hasil implementasi F0–F8 |
 | **Tanggal** | 25 November 2026 |
 | **Sumber masukan** | Notulensi revisi Pak Bagus, 6 mockup "Gridmap Operasional Monitoring Birdstrike", dokumen "Kerangka Analisis Prediktif Peluang Birdstrike" |
+| **Lanjutan** | [`prd_whmp_compliance.md`](prd_whmp_compliance.md) (v2.2, rancangan): kesesuaian dengan WHMP Juanda 2025 |
 | **Versi kolaborasi** | [PRD di Claude Docs](https://claude.ai/artifact/4qPpEiAkJR4L1zUnFfMzQp) |
 | **Aturan konflik** | Bila `prd.md`/`spec.md` berbeda dengan masukan Pak Bagus, **saran Pak Bagus yang diikuti** (lihat bagian 3) |
 
@@ -68,8 +69,8 @@ Catatan sumber:
 | Granularitas prediksi | Prediksi Gemini harian, satu angka untuk bandara (`config/whms_ai.php`, ambang 0,30/0,60/0,85) | Per grid/runway, jendela 15–60 menit | **Ikut Pak Bagus:** per grid per slot 30 menit, horizon 0–3 jam. Gemini hanya untuk narasi. |
 | Metode prediksi | `prd.md` §9 roadmap #4: "Analisis prediktif AI/ML" (masa depan) | Baseline logit dulu; RF/XGBoost/CatBoost setelah data cukup | **Ikut Pak Bagus:** rumus logit dengan bobot pakar sekarang, ML setelah ~50 kejadian. |
 | Tindakan pengusiran | `spec.md` §2.1: `master_alat_dispersal` + `penggunaan_alat_dispersal` (per laporan, tanpa jam/grid; belum dibuat) | Scare action dengan **jenis dan waktu**, dihitung 0–30 menit terakhir per grid | **Gabung:** `master_alat_dispersal` dipakai sebagai master alat; pencatatan pemakaian menjadi `tindakan_pengusiran` dengan waktu, grid, alat, jumlah, hasil. |
-| Ukuran grid | `spec.md` §4.2: grid A–L × 1–29 lewat geofence (± 114 m × 92 m per sel) | Grid area runway/final ± 100 × 100 m | Grid A–L × 1–29 tetap dipakai. Pada gambar gridmap 1 sel ≈ **143 × 143 m** (runway 3.000 m = 21 kolom), lebih besar dari usulan ± 100 m dan dari angka geofence `spec.md`. Batas geofence §4.2 perlu disesuaikan saat FR-0.8. |
-| GPS → grid | `spec.md` §4.2: geofencing (belum diimplementasi di kode) | Hitungan kawanan per grid harus akurat | Masuk F0 (FR-0.8) sebagai Could. |
+| Ukuran grid | `spec.md` §4.2: grid A–L × 1–29 lewat geofence (± 114 m × 92 m per sel) | Grid area runway/final ± 100 × 100 m | Grid A–L × 1–29 tetap dipakai. Skala tercetak di gridmap: 1 sel = **200 × 200 m** (runway 3.000 m = kolom 8–22). Geofence `spec.md` §4.2 diganti perhitungan dari koordinat threshold (FR-0.8). |
+| GPS → grid | `spec.md` §4.2: geofencing | Hitungan kawanan per grid harus akurat | Selesai (FR-0.8): tombol "Lokasi Saya" di form inspeksi, bekerja offline. |
 | Cuaca | `kondisi_cuaca` dropdown manual | Per 5–15 menit: hujan, visibilitas, angin (head/tail/cross), gust, suhu | Open-Meteo: widget + isi otomatis (sudah ada), snapshot server 15 menit dengan angin silang terhadap RWY 10/28 (F0). |
 | Insiden | `histori_birdstrike` hanya bird strike | Bird strike **dan near-miss**, ketinggian, jarak centerline | Tambah `jenis_kejadian`, ketinggian, jarak centerline. |
 | Statistik | `prd.md` Modul 4: sebaran spasial | Infografis untuk pimpinan | Sudah ada di dashboard admin (F6). |
@@ -78,19 +79,19 @@ Catatan: rumus matriks ICAO di `spec.md` §4.1 (S = 0,6 × spesies + 0,4 × area
 
 ---
 
-## 4. Kondisi Saat Ini (26 November 2026)
+## 4. Kondisi Saat Ini (13 Desember 2026)
 
 | Kebutuhan | Yang sudah ada | Gap |
 | :--- | :--- | :--- |
-| Heatmap zonasi grid | Skor zonasi otomatis per grid (F1, bagian 7.1); heatmap 348 sel mengikuti periode, kategori, dan zona; ambang diubah admin; data baseline hardcode sudah dihapus | Geometri grid belum dikalibrasi dengan aerodrome chart; ambang 10/20/30 menunggu persetujuan |
-| Peluang bird strike | Prediksi Gemini harian (`prediksi_birdstrike_ai`) | Rumus logistik per grid/slot (F2) belum dibuat |
-| Cuaca | Widget Open-Meteo + isi otomatis dropdown; snapshot server 15 menit dengan angin silang RWY 10/28 (`weather:snapshot`) | Penjadwal belum berjalan terus (baru 2 snapshot); cuaca belum disimpan ke laporan (FR-4.3) |
+| Heatmap zonasi grid | Skor zonasi otomatis per grid (F1, bagian 7.1) termasuk bobot attractor; heatmap 348 sel mengikuti periode, kategori, dan zona; ambang diubah admin; geometri dikalibrasi dari skala gridmap dan koordinat threshold publik | Koordinat threshold belum dicocokkan dengan AIP resmi; ambang 10/20/30 perlu ditinjau ulang setelah kalibrasi |
+| Peluang bird strike | Rumus logistik per grid per slot 30 menit, horizon 3 jam, panel faktor, timeline, aksi cepat, narasi Gemini, uji balik bulanan (F2) | β dan ambang belum disetujui; penjadwal harus berjalan di server |
+| Cuaca | Widget Open-Meteo + isi otomatis dropdown; cuaca tersimpan ke laporan; snapshot server 15 menit dengan angin silang RWY 10/28 (`weather:snapshot`) | Penjadwal belum berjalan terus (baru 2 snapshot, terakhir 26 Nov) |
 | Observasi kawanan | Jam wajib; perilaku, arah terbang, ketinggian terstruktur dan tampil di modal admin, BA, ekspor | Belum ada laporan asli dengan field baru (0 dari 217 detail satwa asli) |
-| Tindakan pengusiran | Master 6 alat + log terstruktur (waktu, grid, alat, jumlah, hasil); halaman admin Log Pengusiran | Belum ada log asli; tombol aksi cepat menunggu F2 |
-| Insiden | `histori_birdstrike` mendukung near-miss, ketinggian, jarak centerline, grid | Hanya 1 kejadian, tercatat di runway "07L" (perlu koreksi ke 10/28) |
+| Tindakan pengusiran | Master 6 alat + log terstruktur (waktu, grid, alat, jumlah, hasil); aksi cepat di halaman peluang; tombol "Catat Pengusiran" di panel grid Statistik | Baru 2 log di database pengembangan |
+| Insiden | `histori_birdstrike` mendukung near-miss, ketinggian, jarak centerline, grid | Belum ada kejadian asli; satu catatan di runway "07L" ternyata data uji dan sudah dihapus 13 Des 2026 |
 | Traffic | `kepadatan_penerbangan` per jam, take-off/landing terpisah; 6.552 slot dari movement sheet AMC | Data Feb 2026 hanya penerbangan internasional; Okt 2026 dst. belum ada |
 | Kualitas data | Peringatan di dashboard admin bila cuaca/observasi kosong > 2 interval (FR-0.7) | — |
-| P1–P9, attractor, mitigasi | Belum ada | Master data + peta (F3, F7, F8) |
+| P1–P9, attractor, mitigasi | Master titik, mitigasi (status hotspot dan efektivitas), attractor dengan riwayat periode aktif; semuanya tampil di peta Statistik (F3, F7, F8) | Grid P1–P9 masih perkiraan; daftar mitigasi dan attractor belum diisi |
 | Statistik | `BirdStatisticsService` + dashboard admin (KPI, tren, Top 10, keanekaragaman, aktivitas grid, jam, kejadian, korelasi); kartu respon pengusiran & % BA tervalidasi dihitung dari data | — |
 
 **Data demo.** Untuk melihat tampilan dengan data menyerupai lapangan, database pengembangan berisi 1.152 laporan **simulasi** 12 bulan (nomor `DEMO/…`, ditandai `data_demo`). Saat ini ± 98% data di heatmap dan statistik berasal dari data demo. Data ini wajib dihapus sebelum dipakai operasional (`DEMO_HAPUS_SAJA=true php artisan db:seed --class=DemoTemuanBurungSeeder`).
@@ -99,18 +100,18 @@ Catatan: rumus matriks ICAO di `spec.md` §4.1 (S = 0,6 × spesies + 0,4 × area
 
 ## 5. Ruang Lingkup dan Prioritas
 
-| ID | Fitur | Prioritas | Status 26 Nov 2026 |
+| ID | Fitur | Prioritas | Status 13 Des 2026 |
 | :--- | :--- | :--- | :--- |
-| F0 | Kelengkapan data prediksi (jam wajib, perilaku kawanan, log pengusiran, near-miss, snapshot cuaca) | Must | Selesai (FR-0.1–0.7); FR-0.8 (Could) belum |
-| F1 | Gridmap heatmap risiko otomatis (jumlah × jarak runway) | Must | Selesai; geometri grid menunggu kalibrasi aerodrome chart |
-| F2 | Peluang bird strike per grid per slot 30 menit + kategori + aksi | Must | Belum (Gemini harian masih berjalan) |
-| F3 | Titik pengamatan P1–P9 + popup titik kumpul | Must | Belum |
-| F4 | Cuaca otomatis (Open-Meteo) | Should | Sebagian (widget + isi otomatis) |
-| F5 | Traffic take-off/landing + korelasi | Should | Sebagian (data AMC Jan 2022 & Feb–Sep 2026 diimpor; Feb hanya internasional) |
-| F6 | Statistik & infografis | Should | Selesai |
-| F7 | Menu mitigasi per bandara | Should | Belum |
-| F8 | Pemetaan attractor | Could | Belum |
-| F9 | Struktur multi-bandara | Could | Belum |
+| F0 | Kelengkapan data prediksi (jam wajib, perilaku kawanan, log pengusiran, near-miss, snapshot cuaca, GPS → grid) | Must | Selesai (FR-0.1–0.8); GPS belum diuji di lapangan |
+| F1 | Gridmap heatmap risiko otomatis (jumlah × jarak runway) | Must | Selesai; koordinat threshold menunggu konfirmasi AIP resmi |
+| F2 | Peluang bird strike per grid per slot 30 menit + kategori + aksi | Must | Selesai; β dan ambang menunggu persetujuan |
+| F3 | Titik pengamatan P1–P9 + popup titik kumpul | Must | Selesai; grid pasti P1–P9 menunggu konfirmasi |
+| F4 | Cuaca otomatis (Open-Meteo) | Should | Selesai |
+| F5 | Traffic take-off/landing + korelasi | Should | Selesai; data AMC baru Jan 2022 & Feb–Sep 2026 (Feb hanya internasional) |
+| F6 | Statistik & infografis | Should | Selesai, termasuk PDF ringkasan pimpinan |
+| F7 | Menu mitigasi per bandara | Should | Selesai (dicatat admin) |
+| F8 | Pemetaan attractor | Could | Selesai |
+| F9 | Struktur multi-bandara | Could | Ditunda |
 | F10 | Riset CCTV analitik | Won't (fase ini) | — |
 
 ---
@@ -125,7 +126,7 @@ Catatan: rumus matriks ICAO di `spec.md` §4.1 (S = 0,6 × spesies + 0,4 × area
 - **FR-0.5** Snapshot cuaca server per 15 menit dari Open-Meteo: hujan, jarak pandang, arah/kecepatan angin, hembusan, suhu, kelembapan, tutupan awan; angin silang terhadap heading RWY 10/28.
 - **FR-0.6** Traffic take-off/landing per jam (lihat F5).
 - **FR-0.7** Peringatan kualitas data bila cuaca atau observasi kosong lebih dari 2 interval berturut-turut.
-- **FR-0.8** (Could) GPS perangkat → kode grid memakai geofencing `spec.md` §4.2.
+- **FR-0.8** (Could) GPS perangkat → kode grid dari koordinat threshold runway (`spec.md` §4.2).
 
 ### F1 — Gridmap heatmap risiko
 - **FR-1.1** Atribut per grid A–L × 1–29: zona, jarak ke runway (m), di kerucut approach/departure, runway terdekat.
@@ -162,7 +163,7 @@ Catatan: rumus matriks ICAO di `spec.md` §4.1 (S = 0,6 × spesies + 0,4 × area
 - **FR-5.3** Peringatan bila sampel < 30 hari (sudah ada).
 
 ### F6 — Statistik & infografis (selesai)
-KPI, tren bulanan, Top 10 jenis, indeks Shannon/Simpson/Pielou, distribusi aktivitas grid, jam temuan, kejadian per fase/waktu, korelasi traffic. Sisa: ekspor PDF untuk pimpinan.
+KPI, tren bulanan, Top 10 jenis, indeks Shannon/Simpson/Pielou, distribusi aktivitas grid, jam temuan, kejadian per fase/waktu, korelasi traffic. Ekspor PDF untuk pimpinan: tombol "Unduh PDF ringkasan" di halaman Statistik (mengikuti periode) dan "Unduh PDF" di dashboard (per tahun).
 
 ### F7 — Mitigasi
 - **FR-7.1** CRUD mitigasi per bandara: tanggal, grid/titik, jenis (pengelolaan habitat, pembersihan, dll.), petugas, hasil, foto.
@@ -189,7 +190,7 @@ $$S_{grid} = \bar{N} \times W_{spesies} \times W_{jarak} \times W_{attractor}$$
   - Besar/berkelompok (2,0): cangak, kuntul, blekok, elang, kokokan, bangau.
   - Sedang (1,5): pecuk, dara laut, cabak, kareo, belibis, gagak, merpati, alap-alap.
   - Kecil (1,0): burung lainnya (layang-layang, gereja, walet, jalak, dll.).
-- **W_attractor** = 1,2 bila ada attractor aktif di grid/tetangganya. ⚠️ Sementara **1,0 untuk semua grid** sampai master attractor (F8) tersedia.
+- **W_attractor** = 1,2 bila ada attractor aktif di grid atau 8 grid tetangganya, selain itu 1,0; attractor bertumpuk tetap 1,2. Status attractor dilihat pada akhir periode yang dipilih (paling lambat hari ini).
 - **W_jarak** ⚠️ menurun **mulus** menurut jarak pusat sel ke garis tengah runway, sehingga semakin dekat runway semakin cepat memerah. Menggantikan tabel bertingkat usulan awal (≤ 300 m = 3,0; 300–1.000 m = 1,0; 1.000–2.000 m = 0,3; > 2.000 m = 0,1), karena hampir seluruh gridmap berada dalam ± 1 km dari runway sehingga tabel bertingkat hanya menghasilkan dua nilai (3,0 dan 1,0).
 
 $$W_{jarak} = 0{,}3 + 2{,}7 \times e^{-\,jarak/400\,m}$$
@@ -197,18 +198,18 @@ $$W_{jarak} = 0{,}3 + 2{,}7 \times e^{-\,jarak/400\,m}$$
 | Posisi sel (contoh) | Jarak ke runway | W_jarak |
 | :--- | :--- | :--- |
 | Kerucut approach/departure RWY 10 atau 28 | — | **3,0** (tetap) |
-| Runway strip (baris G–H) | ± 70 m | 2,6 |
-| Taxiway paralel (baris F/I) | ± 215 m | 1,9 |
-| Apron / baris E–J | ± 360 m | 1,4 |
-| ± 500 m | 500 m | 1,1 |
-| Perimeter jauh | ± 930 m | 0,6 |
+| Runway strip (baris G–H) | 100 m | 2,4 |
+| Taxiway paralel (baris F/I) | 300 m | 1,6 |
+| Apron (baris E/J) | 500 m | 1,1 |
+| Baris D/K | 700 m | 0,8 |
+| Perimeter jauh (baris A) | 1.300 m | 0,4 |
 
-**Geometri grid** (dari gambar gridmap yang sudah ada, ⚠️ belum dikalibrasi dengan aerodrome chart):
+**Geometri grid** (dikalibrasi 13 Des 2026 dari skala gridmap dan koordinat threshold publik, ⚠️ belum dicocokkan dengan AIP resmi):
 
-- Runway 3.000 m membentang kolom 5–25 → 1 sel ≈ **143 m × 143 m** (bukan ± 114 × 92 m seperti di `spec.md` §4.2).
-- Garis tengah runway di batas baris G/H. Threshold RWY 10 di ujung barat (kolom 5), RWY 28 di ujung timur (kolom 25).
+- Skala tercetak di sel L-29: 1 sel = **200 m × 200 m**. Runway 3.000 m membentang kolom 8–22.
+- Garis tengah runway di batas baris G/H. Threshold RWY 10 di awal kolom 8, RWY 28 di akhir kolom 22.
 - Kerucut approach/departure: di luar kedua ujung runway, setengah lebar 150 m di threshold, melebar 0,15 m untuk setiap meter menjauhi threshold (divergensi 15%).
-- Tiap sel disimpan di tabel `grid_cell` (zona, jarak runway, di approach, runway terdekat, `terkalibrasi`). Setelah aerodrome chart tersedia, nilai dihitung ulang dengan `php artisan grid:sinkron-geometri`.
+- Tiap sel disimpan di tabel `grid_cell` (zona, jarak runway, di approach, runway terdekat, `terkalibrasi`). Bila nilai AIP resmi berbeda, ubah `config/whms_risk.php` lalu jalankan `php artisan grid:sinkron-geometri`.
 
 **Kelas dan ambang** ⚠️ (dapat diubah admin di halaman Statistik tanpa deploy):
 
@@ -219,7 +220,7 @@ $$W_{jarak} = 0{,}3 + 2{,}7 \times e^{-\,jarak/400\,m}$$
 | Tinggi | Oranye | 20 – < 30 | 9 – < 15 |
 | Sangat Tinggi | Merah | ≥ 30 | ≥ 15 |
 
-Alasan perubahan: rata-rata kawanan di lapangan ± 11 ekor, sehingga dengan ambang 3/9/15 hampir semua grid berwarna merah (160 dari 348 sel). Ambang 10/20/30 menghasilkan sebaran ± 57% hijau, 23% kuning, 11% oranye, 9% merah — mendekati mockup. Ambang ini dikalibrasi dengan **data demo**; wajib disetel ulang setelah data lapangan asli terkumpul.
+Alasan perubahan: rata-rata kawanan di lapangan ± 11 ekor, sehingga dengan ambang 3/9/15 hampir semua grid berwarna merah (160 dari 348 sel). Ambang 10/20/30 menghasilkan sebaran ± 57% hijau, 23% kuning, 11% oranye, 9% merah — mendekati mockup. Sebaran ini dihitung sebelum kalibrasi grid 13 Des 2026. Ambang ini dikalibrasi dengan **data demo**; wajib disetel ulang setelah data lapangan asli terkumpul.
 
 **Tampilan heatmap peta** ⚠️ (menggantikan "grid tanpa data tampil netral"):
 
@@ -245,7 +246,7 @@ $$p = \frac{1}{1 + e^{-\text{logit}(p)}}$$
 | Traffic | Pergerakan per jam ÷ 10 | `kepadatan_penerbangan` | +0,3 |
 | Kawanan | ln(1 + S_30m); S_30m = Σ ekor × W_jarak × W_spesies (W_jarak dan W_spesies sama dengan bagian 7.1), 30 menit terakhir di grid | Laporan inspeksi | +1,2 |
 | Pengusiran | 1 bila ada tindakan pengusiran di grid 30 menit terakhir | `tindakan_pengusiran` | −0,7 |
-| Jam aktif | 1 bila slot di 05.00–08.00 atau 16.00–18.00 WIB | Jam slot | +0,5 |
+| Jam aktif | 1 bila slot di 05.00–10.00 atau 16.00–18.00 WIB (diperluas 13 Des 2026 sesuai WHMP hlm. 14) | Jam slot | +0,5 |
 
 β awal adalah **usulan tim, belum disetujui Pak Bagus**.
 
@@ -286,12 +287,13 @@ Rincian kolom ada di `spec.md` §9.
 | `master_alat_dispersal` | Baru (dari `spec.md`) | F0, F2 |
 | `tindakan_pengusiran` | Baru (menggantikan `penggunaan_alat_dispersal` di `spec.md`) | F0, F2 |
 | `cuaca_snapshot` | Baru | F0, F2, F4 |
-| `grid_cell` | Baru (sudah dibuat, 348 sel, belum terkalibrasi) | F1, F2 |
+| `grid_cell` | Baru (348 sel; dihitung ulang dengan sel 200 m, menunggu konfirmasi AIP) | F1, F2 |
 | `titik_pengamatan` | Baru | F3 |
 | `prediksi_risiko_slot` | Baru (cache) | F2 |
 | `skor_risiko_grid` | Ditunda: skor zonasi dihitung saat halaman dibuka; cache dibuat bila dibutuhkan F2 | F1 |
 | `pengaturan` | Baru (sudah dibuat): ambang kelas zonasi yang diubah admin | F1 |
-| `mitigasi`, `attractor`, `bandara` | Baru | F7, F8, F9 |
+| `mitigasi`, `attractor`, `attractor_periode` | Baru (sudah dibuat) | F7, F8 |
+| `bandara` | Ditunda | F9 |
 | `laporan` | Ubah: jam wajib, cuaca terstruktur, titik pengamatan | F0, F3, F4 |
 | `detail_satwa` | Ubah: perilaku, arah terbang, ketinggian | F0, F2 |
 | `histori_birdstrike` | Ubah: jenis kejadian, ketinggian, jarak centerline, grid | F0 |
@@ -303,13 +305,13 @@ Rincian kolom ada di `spec.md` §9.
 ## 9. Kriteria Penerimaan (demo ke Pak Bagus)
 
 - [x] Peta tidak menampilkan data hardcode.
-- [ ] Laporan 6 ekor di grid dekat threshold RWY 10 pada jam aktif membuat grid itu Tinggi (p > 0,25) dan P1 naik ke urutan teratas.
-- [ ] Peluang tampil 0–1 dengan panel faktor penyumbang dan timeline 0–3 jam, tanpa input manual.
-- [ ] Tombol aksi cepat mencatat tindakan pengusiran dan menurunkan risiko slot berikutnya.
+- [x] Laporan 6 ekor di grid dekat threshold RWY 10 pada jam aktif membuat grid itu Tinggi (p > 0,25) dan P1 naik ke urutan teratas.
+- [x] Peluang tampil 0–1 dengan panel faktor penyumbang dan timeline 0–3 jam, tanpa input manual.
+- [x] Tombol aksi cepat mencatat tindakan pengusiran dan menurunkan risiko slot berikutnya.
 - [x] Cuaca form terisi otomatis (Open-Meteo).
 - [x] Dashboard admin: Top 10 jenis, tren bulanan, indeks keanekaragaman, korelasi traffic, distribusi fase kejadian.
-- [ ] Mitigasi tercatat dan riwayatnya per grid terlihat.
-- [ ] Layer attractor tampil di peta.
+- [x] Mitigasi tercatat dan riwayatnya per grid terlihat.
+- [x] Layer attractor tampil di peta.
 
 ---
 
@@ -338,13 +340,13 @@ gantt
 **Pertanyaan untuk Pak Bagus / tim bandara**
 - [ ] Apakah β awal dan ambang 0,10/0,25 disetujui sebagai titik awal?
 - [ ] Skor zonasi F1 (bagian 7.1): setuju W_jarak menurun mulus (3,0 di approach, ± 2,6 di runway strip, ± 1,1 pada 500 m) dan ambang kelas 10/20/30 menggantikan 3/9/15?
-- [ ] Ukuran sel ± 143 m dan posisi runway kolom 5–25 di gridmap: cocok dengan aerodrome chart?
-- [ ] Satu catatan histori bird strike tercatat di runway "07L" (Juanda hanya RWY 10/28): seharusnya RWY 10 atau 28?
+- [ ] Sel 200 m, runway kolom 8–22, dan koordinat threshold RWY 10/28 di `config/whms_risk.php`: cocok dengan AIP resmi?
+- [x] Satu catatan histori bird strike di runway "07L" → data uji, sudah dihapus (13 Des 2026).
 - [ ] Grid pasti P1–P9 dan grid ujung threshold RWY 10/28 (perlu aerodrome chart).
 - [ ] Apakah ada catatan near-miss dan tindakan pengusiran masa lalu yang bisa diimpor?
 - [ ] Kapasitas tim WHM per jam (untuk membatasi alarm Tinggi).
 - [ ] Jadwal penerbangan ke depan tersedia, atau cukup rata-rata historis?
-- [ ] Jam aktif burung 05.00–08.00 dan 16.00–18.00 WIB sesuai pengamatan lapangan?
+- [ ] Jam aktif burung 05.00–10.00 dan 16.00–18.00 WIB (WHMP: 06.00–10.00 dan 16.30–17.30) sesuai pengamatan lapangan?
 - [x] Format database traffic: per jam atau per penerbangan? → **Per penerbangan** (movement sheet AMC bulanan); diolah menjadi take-off/landing per jam.
 - [ ] Konfirmasi angka kejadian 66% landing dan 21% take-off.
 - [ ] Nama resmi aplikasi web.
@@ -353,7 +355,7 @@ gantt
 
 | Risiko | Dampak | Mitigasi |
 | :--- | :--- | :--- |
-| Data kejadian baru 1 bird strike | Model ML tidak bisa dilatih; β belum tervalidasi | β pakar; catat near-miss; latih setelah ~50 kejadian |
+| Belum ada data kejadian asli | Model ML tidak bisa dilatih; β belum tervalidasi | β pakar; catat near-miss; latih setelah ~50 kejadian |
 | 83% temuan tanpa jam | Variabel kawanan dan jam aktif kosong | Jam wajib (FR-0.1) |
 | Pengusiran teks bebas | Efek pengusiran tidak terukur | Log terstruktur + tombol aksi cepat |
 | Terlalu banyak alarm Tinggi | Tim kewalahan, alarm diabaikan | Setel ambang ke kapasitas tim; uji balik |
@@ -361,4 +363,4 @@ gantt
 | Waktu ± 5 minggu | Fitur Should/Could tidak selesai | Kunci F0–F3; F4–F8 bertahap |
 | Data demo tercampur data asli | Statistik, heatmap, dan ambang terlihat lebih ramai dari kondisi nyata | Data demo ditandai dan bisa dihapus dengan satu perintah; ambang dikalibrasi ulang dengan data asli |
 | Penjadwal cuaca tidak berjalan | Variabel hujan & angin silang F2 kosong; peringatan kualitas data terus muncul | `composer run dev` di lokal; cron `schedule:run` setiap menit di server |
-| Gridmap belum dikalibrasi | Jarak ke runway & kerucut approach bisa meleset | Kalibrasi dengan aerodrome chart, lalu `grid:sinkron-geometri` |
+| Koordinat threshold belum dari AIP resmi | Jarak ke runway, kerucut approach, dan GPS → grid bisa meleset | Cocokkan dengan AIP, lalu `grid:sinkron-geometri` |

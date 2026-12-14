@@ -19,8 +19,8 @@
   }
 
   $initialGrid = old('grid_lokasi', 'K-10');
-  $initialLat  = old('latitude', '-7.383750');
-  $initialLng  = old('longitude', '112.784828');
+  $initialLat  = old('latitude', '');
+  $initialLng  = old('longitude', '');
 @endphp
 
 <div class="w-full flex flex-col gap-3 select-none">
@@ -50,7 +50,14 @@
     </div>
 
     {{-- Actions --}}
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <button type="button" id="btnLokasiSaya" onclick="pilihGridDariGps()"
+              class="px-3.5 py-2.5 rounded-xl bg-[#00A9C1] hover:bg-[#007fa3] text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-[0.98] disabled:opacity-60 disabled:cursor-wait"
+              title="Pilih grid dari posisi GPS perangkat">
+        <span class="material-symbols-outlined text-base">my_location</span>
+        <span>Lokasi Saya</span>
+      </button>
+
       <button type="button" onclick="applyGridToSatwa()"
               class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 hover:border-slate-300 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-[0.98]"
               title="Salin koordinat ke seluruh baris jenis satwa terpilih">
@@ -66,6 +73,8 @@
     </div>
 
   </div>
+
+  <p id="gpsGridStatus" role="status" class="hidden px-1 text-[11px] font-semibold"></p>
 
   {{-- Hidden inputs --}}
   <input type="hidden" name="grid_lokasi" id="inputGridLokasi" value="{{ $initialGrid }}" required>
@@ -151,15 +160,15 @@
             {{-- SUB-LAYER A: FASILITAS SISI UDARA --}}
             <g id="layerFacilities">
               {{-- Runway 10/28 Strip Buffer --}}
-              <rect x="170.79" y="318.50" width="681.41" height="65.83" fill="rgba(245, 158, 11, 0.16)" stroke="rgba(245, 158, 11, 0.75)" stroke-width="1.3" stroke-dasharray="4,3" rx="2" />
+              <rect x="271" y="318.50" width="486" height="65.83" fill="rgba(245, 158, 11, 0.16)" stroke="rgba(245, 158, 11, 0.75)" stroke-width="1.3" stroke-dasharray="4,3" rx="2" />
               
               {{-- Runway Asphalt Surface --}}
-              <rect x="170.79" y="344.00" width="681.41" height="14.80" fill="rgba(15, 23, 42, 0.35)" stroke="rgba(255, 255, 255, 0.7)" stroke-width="1" rx="1" />
-              <line x1="185" y1="351.42" x2="838" y2="351.42" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="8,6" />
+              <rect x="271" y="344.00" width="486" height="14.80" fill="rgba(15, 23, 42, 0.35)" stroke="rgba(255, 255, 255, 0.7)" stroke-width="1" rx="1" />
+              <line x1="285" y1="351.42" x2="743" y2="351.42" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="8,6" />
               
-              <text x="175" y="354" font-size="7" font-weight="900" fill="#FFFFFF" font-family="'DM Sans', monospace">◄ RWY 10</text>
-              <text x="822" y="354" font-size="7" font-weight="900" fill="#FFFFFF" font-family="'DM Sans', monospace">RWY 28 ►</text>
-              <text x="511.5" y="339" font-size="7.5" font-weight="800" fill="#F8FAFC" text-anchor="middle" font-family="'DM Sans', monospace" letter-spacing="0.8">RUNWAY ( 3000 M X 45 M )</text>
+              <text x="275" y="354" font-size="7" font-weight="900" fill="#FFFFFF" font-family="'DM Sans', monospace">◄ RWY 10</text>
+              <text x="717" y="354" font-size="7" font-weight="900" fill="#FFFFFF" font-family="'DM Sans', monospace">RWY 28 ►</text>
+              <text x="514" y="339" font-size="7.5" font-weight="800" fill="#F8FAFC" text-anchor="middle" font-family="'DM Sans', monospace" letter-spacing="0.8">RUNWAY ( 3000 M X 45 M )</text>
 
               {{-- Apron B --}}
               <rect x="560.17" y="252.67" width="194.69" height="32.92" fill="rgba(56, 189, 248, 0.18)" stroke="#38BDF8" stroke-width="1" stroke-dasharray="3,2" rx="2" />
@@ -230,11 +239,11 @@
 
             {{-- SUB-LAYER B: RUTE DISPERSAL AMC --}}
             <g id="layerDispersal">
-              <line x1="170.79" y1="324" x2="852.2" y2="324" stroke="#10B981" stroke-width="1.2" stroke-dasharray="4,4" opacity="0.8" />
-              <line x1="170.79" y1="378" x2="852.2" y2="378" stroke="#10B981" stroke-width="1.2" stroke-dasharray="4,4" opacity="0.8" />
-              <circle cx="235.7" cy="324" r="3" fill="#10B981" stroke="#FFFFFF" stroke-width="0.8" />
-              <circle cx="511.5" cy="324" r="3" fill="#10B981" stroke="#FFFFFF" stroke-width="0.8" />
-              <circle cx="754.9" cy="324" r="3" fill="#10B981" stroke="#FFFFFF" stroke-width="0.8" />
+              <line x1="271" y1="324" x2="757" y2="324" stroke="#10B981" stroke-width="1.2" stroke-dasharray="4,4" opacity="0.8" />
+              <line x1="271" y1="378" x2="757" y2="378" stroke="#10B981" stroke-width="1.2" stroke-dasharray="4,4" opacity="0.8" />
+              <circle cx="300" cy="324" r="3" fill="#10B981" stroke="#FFFFFF" stroke-width="0.8" />
+              <circle cx="514" cy="324" r="3" fill="#10B981" stroke="#FFFFFF" stroke-width="0.8" />
+              <circle cx="728" cy="324" r="3" fill="#10B981" stroke="#FFFFFF" stroke-width="0.8" />
             </g>
 
             {{-- SUB-LAYER C: HOTSPOT BAHAYA SATWA LIAR (Dikosongkan agar peta form input bersih & ringan) --}}
@@ -300,7 +309,10 @@
 // =============================================================================
 // CLIENT-SIDE SCRIPT FOR INTERACTIVE MAP & DETAILS
 // =============================================================================
-const JUANDA_BOUNDS = { minLat: -7.385000, maxLat: -7.375000, minLng: 112.775000, maxLng: 112.805000 };
+// Koefisien GPS → posisi sel dari AirportGridGeometry::gpsTransform(): posisi = k[0] + k[1] × lat + k[2] × lng.
+const GPS_TRANSFORM = @json(\App\Support\AirportGridGeometry::gpsTransform());
+// Lebar sel 200 m: ketelitian lebih buruk dari setengah sel bisa menunjuk grid sebelah.
+const GPS_AKURASI_MAKS_M = 100;
 
 let rawGridData = {};
 try { rawGridData = JSON.parse(document.getElementById('rawGridDataJson').textContent) || {}; } catch(e) {}
@@ -331,10 +343,63 @@ rebuildGridData(rawGridData);
 function getGridCoordinates(rowChar, colNum) {
   const rIdx = rowLetters.indexOf(rowChar.toUpperCase());
   const cIdx = parseInt(colNum, 10) - 1;
-  if (rIdx < 0 || cIdx < 0 || cIdx >= 29) return { lat: '-7.383750', lng: '112.784828' };
-  const lat = (JUANDA_BOUNDS.maxLat - (rIdx + 0.5) / 12 * (JUANDA_BOUNDS.maxLat - JUANDA_BOUNDS.minLat)).toFixed(6);
-  const lng = (JUANDA_BOUNDS.minLng + (cIdx + 0.5) / 29 * (JUANDA_BOUNDS.maxLng - JUANDA_BOUNDS.minLng)).toFixed(6);
-  return { lat, lng };
+  if (rIdx < 0 || cIdx < 0 || cIdx >= 29) return getGridCoordinates('K', 10);
+
+  // Balikan gpsTransform untuk titik tengah sel.
+  const [c0, cLat, cLng] = GPS_TRANSFORM.kolom;
+  const [r0, rLat, rLng] = GPS_TRANSFORM.baris;
+  const c = cIdx + 0.5 - c0;
+  const r = rIdx + 0.5 - r0;
+  const det = cLat * rLng - cLng * rLat;
+  return { lat: ((c * rLng - r * cLng) / det).toFixed(6), lng: ((r * cLat - c * rLat) / det).toFixed(6) };
+}
+
+/** Kode grid dari koordinat GPS; null bila di luar gridmap. */
+function gridFromGps(lat, lng) {
+  const posisi = (k) => Math.floor(k[0] + k[1] * lat + k[2] * lng);
+  const row = posisi(GPS_TRANSFORM.baris);
+  const col = posisi(GPS_TRANSFORM.kolom);
+  return row >= 0 && row < 12 && col >= 0 && col < 29 ? `${rowLetters[row]}-${col + 1}` : null;
+}
+
+function tampilkanStatusGps(pesan, nada) {
+  const el = document.getElementById('gpsGridStatus');
+  el.className = 'px-1 text-[11px] font-semibold ' + { ok: 'text-emerald-700', peringatan: 'text-amber-700', gagal: 'text-rose-700' }[nada];
+  el.textContent = pesan;
+}
+
+/** Pilih grid dari GPS perangkat (FR-0.8). Bekerja tanpa internet; petugas tetap bisa mengoreksi di peta. */
+function pilihGridDariGps() {
+  if (!('geolocation' in navigator)) {
+    tampilkanStatusGps('Perangkat ini tidak mendukung GPS. Pilih grid di peta.', 'gagal');
+    return;
+  }
+
+  const tombol = document.getElementById('btnLokasiSaya');
+  tombol.disabled = true;
+  tampilkanStatusGps('Mencari lokasi perangkat…', 'ok');
+
+  navigator.geolocation.getCurrentPosition((pos) => {
+    tombol.disabled = false;
+    const akurasi = Math.round(pos.coords.accuracy);
+    const kode = gridFromGps(pos.coords.latitude, pos.coords.longitude);
+    if (!kode) {
+      tampilkanStatusGps('Posisi Anda di luar gridmap bandara. Pilih grid di peta.', 'gagal');
+      return;
+    }
+
+    selectGrid(kode, true);
+    if (akurasi > GPS_AKURASI_MAKS_M) {
+      tampilkanStatusGps(`Grid ${kode} dipilih, tetapi GPS kurang teliti (±${akurasi} m). Periksa di peta.`, 'peringatan');
+    } else {
+      tampilkanStatusGps(`Grid ${kode} dipilih dari GPS (±${akurasi} m). Bila satwa di grid lain, ubah di peta.`, 'ok');
+    }
+  }, (err) => {
+    tombol.disabled = false;
+    tampilkanStatusGps(err.code === err.PERMISSION_DENIED
+      ? 'Izin lokasi ditolak. Aktifkan izin lokasi di browser atau pilih grid di peta.'
+      : 'Lokasi belum didapat. Coba lagi di tempat terbuka atau pilih grid di peta.', 'gagal');
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
 }
 
 // Zoom and pan state

@@ -96,6 +96,14 @@ class TitikPengamatanTest extends TestCase
         $this->assertSame(range(1, count($priorities)), array_column($priorities, 'peringkat'));
     }
 
+    public function test_enam_ekor_burung_kecil_di_threshold_rwy_10_menaikkan_p1_ke_urutan_teratas(): void
+    {
+        $this->createObservation('G-8', 'Burung Layang-layang Api', 6);
+        $this->createObservation('K-18', 'Burung Layang-layang Api', 6);
+
+        $this->assertSame('P1', app(ObservationPointService::class)->priorities($this->scoresForTestDate())[0]['titik']->kode);
+    }
+
     public function test_dashboard_pegawai_menampilkan_kunjungi_hari_ini_dari_temuan_terkini(): void
     {
         $this->travelTo(CarbonImmutable::parse(self::TANGGAL.' 09:00', config('whms_risk.zona_waktu')));

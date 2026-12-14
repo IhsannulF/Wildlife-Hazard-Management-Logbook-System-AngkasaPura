@@ -47,6 +47,22 @@ class StatistikPeriodeBulanTest extends TestCase
         $response->assertViewHas('gridAgg', fn (array $grids): bool => isset($grids['G-10'], $grids['A-20']));
     }
 
+    public function test_kartu_ringkasan_mengikuti_data_periode(): void
+    {
+        $this->createObservation('2019-03-10', 'G-10', 6);
+        $admin = User::factory()->admin()->create();
+        $period = fn (string $month): array => ['time_filter' => 'custom', 'dari' => $month, 'sampai' => $month];
+
+        $this->actingAs($admin)->get(route('admin.statistik', $period('2019-03')))
+            ->assertSee('1 Grid Belum Ditangani')
+            ->assertSee('Perlu Penanganan')
+            ->assertViewHas('efektivitasDispersal', 0.0);
+        $this->get(route('admin.statistik', $period('2019-04')))
+            ->assertSee('0 Grid Belum Ditangani')
+            ->assertSee('Tidak Ada Tunggakan')
+            ->assertViewHas('efektivitasDispersal', null);
+    }
+
     public function test_filter_kategori_tetap_membawa_periode_pilihan(): void
     {
         $response = $this->actingAs(User::factory()->admin()->create())->get(route('admin.statistik', [

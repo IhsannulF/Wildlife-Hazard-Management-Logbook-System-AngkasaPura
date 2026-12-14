@@ -5,9 +5,12 @@
   <div class="px-space-md py-space-sm bg-surface-container-lowest border-b border-border-subtle flex flex-wrap items-center justify-between gap-space-sm">
     <div class="flex items-center gap-2">
       <span class="material-symbols-outlined text-injourney-teal text-lg">fact_check</span>
-      <span class="font-headline-sm text-headline-sm text-on-surface">
-        Antrean Verifikasi Berita Acara (BA) Sisi Udara
-      </span>
+      <div>
+        <span class="font-headline-sm text-headline-sm text-on-surface">
+          Antrean Verifikasi Berita Acara (BA) Sisi Udara
+        </span>
+        <p class="text-xs text-secondary">Urutan: belum ditangani, kelas risiko, lokasi (runway lebih dulu), lalu jumlah ekor</p>
+      </div>
     </div>
     <div class="flex items-center gap-3 flex-wrap">
       <!-- Pengaturan Jumlah Data Tampil -->
@@ -49,7 +52,7 @@
           @php
             $regId = $lap->no_laporan ?: ('WHM-' . ($lap->tanggal ? $lap->tanggal->format('Y') : date('Y')) . '-' . str_pad($lap->id, 4, '0', STR_PAD_LEFT));
             $tglFormatted = $lap->tanggal ? \Carbon\Carbon::parse($lap->tanggal)->translatedFormat('d M Y') : '-';
-            $jamFormatted = $lap->created_at ? $lap->created_at->format('H:i') . ' WIB' : '08:00 WIB';
+            $jamFormatted = $lap->observationTime() ? $lap->observationTime() . ' WIB' : '-';
             $officerName = $lap->nama_petugas ?: ($lap->user ? ($lap->user->namalengkap ?: $lap->user->username) : 'Petugas Sisi Udara');
             $officerInitials = strtoupper(substr($officerName, 0, 2));
             $unitName = $lap->unit_kerja ?: 'AMC Airside';
@@ -131,30 +134,15 @@
               </span>
             </td>
 
-            <!-- Aktivitas & Risiko ICAO -->
+            <!-- Aktivitas & Risiko -->
             <td class="py-2.5 px-2.5 xl:px-3">
               <div class="max-w-[125px] xl:max-w-[165px] space-y-1">
                 @php
-                  $riskLvl = strtolower($lap->risk_level ?? 'rendah');
-                  $riskSc = $lap->risk_score ?? 1;
+                  $risk = $lap->riskDisplay();
                 @endphp
-                @if($riskLvl === 'kritis')
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white shadow-xs ring-2 ring-rose-300 animate-pulse whitespace-nowrap">
-                    KRITIS ({{ $riskSc }})
-                  </span>
-                @elseif($riskLvl === 'tinggi')
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-600 text-white shadow-xs ring-1 ring-amber-300 whitespace-nowrap">
-                    TINGGI ({{ $riskSc }})
-                  </span>
-                @elseif($riskLvl === 'sedang')
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap">
-                    SEDANG ({{ $riskSc }})
-                  </span>
-                @else
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">
-                    RENDAH ({{ $riskSc }})
-                  </span>
-                @endif
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] whitespace-nowrap {{ $risk['badge_class'] }}" title="Matriks {{ $risk['matrix'] }}">
+                  {{ $risk['text'] }}
+                </span>
                 <div class="text-[10px] text-secondary truncate" title="{{ $lap->aktivitas_satwa ?: ($lap->detail_pengusiran ?: 'Aktivitas terpantau') }}">
                   {{ Str::limit($lap->aktivitas_satwa ?: ($lap->detail_pengusiran ?: 'Aktivitas terpantau'), 18) }}
                 </div>

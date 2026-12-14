@@ -190,6 +190,7 @@
 
   <!-- FLOATING TOAST CONTAINER -->
   @include('admin.statistik.toast')
+  @include('partials.pengusiran-dialog')
 
   <!-- CLIENT-SIDE SCRIPT FOR INTERACTIVE MAP & DETAILS -->
   @include('admin.statistik.scripts')

@@ -342,6 +342,9 @@
       }
     }
 
+    renderMitigasi(standardCode);
+    renderAttractor(standardCode);
+
     // Update View Log Link
     const btnViewLog = document.getElementById('btnViewLog');
     if (btnViewLog) {
@@ -355,6 +358,79 @@
       setTimeout(() => {
         card.classList.remove('ring-4', 'ring-injourney-teal/30');
       }, 500);
+    }
+  }
+
+  // Riwayat mitigasi (F7). Isian pengguna ditulis lewat textContent, bukan innerHTML.
+  function renderMitigasi(code) {
+    const list = document.getElementById('mitigasiRiwayat');
+    const status = document.getElementById('mitigasiStatus');
+    const source = document.getElementById('mitigasiGridJson');
+    if (!list || !status || !source) return;
+
+    const data = JSON.parse(source.textContent)[code] || { status: 'belum', label: 'Belum ditangani', riwayat: [] };
+    const tones = { ditangani: 'bg-emerald-100 text-emerald-800', muncul_lagi: 'bg-rose-100 text-rose-800', belum: 'bg-slate-100 text-slate-600' };
+    status.textContent = data.label;
+    status.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold ' + tones[data.status];
+
+    const line = (tag, text, classes) => {
+      const el = document.createElement(tag);
+      el.className = classes;
+      el.textContent = text;
+      return el;
+    };
+    list.replaceChildren(...data.riwayat.map((row) => {
+      const item = document.createElement('li');
+      item.className = 'p-2 rounded-lg bg-slate-50 border border-border-subtle';
+      item.append(
+        line('div', `${row.tanggal} · ${row.jenis} · ${row.hasil}`, 'text-[11px] font-semibold text-slate-800'),
+        line('div', row.petugas, 'text-[10px] text-secondary'),
+        line('div', row.efektivitas, 'text-[10px] text-slate-700 mt-0.5'),
+      );
+      return item;
+    }));
+    if (data.riwayat.length === 0) {
+      list.append(line('li', 'Belum ada mitigasi tercatat di grid ini.', 'text-[11px] text-secondary'));
+    }
+
+    const link = document.getElementById('btnCatatMitigasi');
+    if (link) link.href = `${link.dataset.base}?catat_grid=${encodeURIComponent(code)}`;
+  }
+
+  // Attractor (F8). Isian pengguna ditulis lewat textContent, bukan innerHTML.
+  function renderAttractor(code) {
+    const list = document.getElementById('attractorDaftar');
+    const source = document.getElementById('attractorGridJson');
+    if (!list || !source) return;
+
+    const rows = JSON.parse(source.textContent)[code] || [];
+    document.getElementById('attractorBobot')?.classList.toggle('hidden', rows.length === 0);
+
+    const line = (tag, text, classes) => {
+      const el = document.createElement(tag);
+      el.className = classes;
+      el.textContent = text;
+      return el;
+    };
+    list.replaceChildren(...rows.map((row) => {
+      const item = document.createElement('li');
+      item.className = 'p-2 rounded-lg bg-purple-50 border border-purple-100 break-words';
+      item.append(
+        line('div', `${row.nama} · ${row.jenis}`, 'text-[11px] font-semibold text-slate-800'),
+        line('div', row.posisi, 'text-[10px] text-secondary'),
+      );
+      if (row.keterangan) item.append(line('div', row.keterangan, 'text-[10px] text-slate-700 mt-0.5'));
+      if (row.foto) {
+        const photo = line('a', 'Lihat foto', 'text-[10px] font-bold text-injourney-teal hover:underline');
+        photo.href = row.foto;
+        photo.target = '_blank';
+        photo.rel = 'noopener';
+        item.append(photo);
+      }
+      return item;
+    }));
+    if (rows.length === 0) {
+      list.append(line('li', 'Tidak ada attractor aktif di grid ini dan sekitarnya.', 'text-[11px] text-secondary'));
     }
   }
 
@@ -505,8 +581,7 @@
   }
 
   function triggerDispersalAction() {
-    const activeGrid = document.getElementById('detailGridBadge').innerText;
-    showToast(`Perintah unit dispersal lapangan diterbitkan untuk ${activeGrid}. Regu jaga AMC bergerak.`);
+    bukaPengusiran(/^[A-L]-?\d{1,2}$/.test(activeSelectedCode) ? activeSelectedCode : null);
   }
 
   function showToast(message) {
@@ -525,6 +600,9 @@
     // Tanpa temuan pada periode ini tidak ada grid yang dipilih otomatis.
     if (/^[A-L]-?\d{1,2}$/.test(activeSelectedCode)) selectGrid(activeSelectedCode, false);
     renderAuditTablePagination();
+    @if(session('sukses'))
+      showToast({{ \Illuminate\Support\Js::from(session('sukses')) }});
+    @endif
   });
 
   // Realtime Filter Handler (Prevents page refresh, maintains exact scroll position)
@@ -589,6 +667,14 @@
       const newHeatNote = doc.getElementById('heatmapFilterNote');
       const currHeatNote = document.getElementById('heatmapFilterNote');
       if (newHeatNote && currHeatNote) currHeatNote.innerHTML = newHeatNote.innerHTML;
+
+      // 6c. Update attractor (F8): status mengikuti akhir periode; pilihan tampil/sembunyi tetap
+      // serta titik P1–P9 (F3) yang warnanya mengikuti skor pada periode itu
+      ['layerAttractor', 'attractorGridJson', 'layerTitikPengamatan', 'titikPengamatanPrioritas'].forEach((elementId) => {
+        const fresh = doc.getElementById(elementId);
+        const current = document.getElementById(elementId);
+        if (fresh && current) current.innerHTML = fresh.innerHTML;
+      });
 
       // 7. Update Table
       const newTable = doc.getElementById('tblGridAuditContainer');

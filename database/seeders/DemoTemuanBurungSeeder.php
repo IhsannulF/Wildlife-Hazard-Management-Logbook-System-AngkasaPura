@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Laporan;
-use App\Services\IcaoRiskMatrixService;
+use App\Services\Risk\WhmpRiskMatrixService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -79,7 +79,7 @@ class DemoTemuanBurungSeeder extends Seeder
         }
 
         mt_srand(20261126);
-        $riskService = app(IcaoRiskMatrixService::class);
+        $riskService = app(WhmpRiskMatrixService::class);
         $now = CarbonImmutable::now(config('whms_risk.zona_waktu'));
         $today = $now->startOfDay();
         $counter = 0;
@@ -133,7 +133,7 @@ class DemoTemuanBurungSeeder extends Seeder
     /**
      * @param  list<array{grid: string, nama: string, jumlah: int}>  $sightings
      */
-    private function storeLaporan(CarbonImmutable $time, array $sightings, int $counter, IcaoRiskMatrixService $riskService): void
+    private function storeLaporan(CarbonImmutable $time, array $sightings, int $counter, WhmpRiskMatrixService $riskService): void
     {
         $mainGrid = $sightings[0]['grid'];
         $row = substr($mainGrid, 0, 1);
@@ -143,7 +143,7 @@ class DemoTemuanBurungSeeder extends Seeder
             in_array($row, ['D', 'J'], true) => 'Apron',
             default => 'Perimeter',
         };
-        $risk = $riskService->calculate(array_map(fn (array $s): array => ['nama' => $s['nama'], 'jumlah' => $s['jumlah']], $sightings), $area, $mainGrid);
+        $risk = $riskService->reportAttributes(array_column($sightings, 'nama'), $time);
         $handled = $time->lt(CarbonImmutable::now(config('whms_risk.zona_waktu'))->subDays(2)) || mt_rand(1, 100) <= 60;
         $officer = mt_rand(1, 100) <= 75 ? [2, 'Apron Movement Control (AMC)'] : [3, 'Airport Rescue & Fire Fighting (PK / ARFF)'];
 
@@ -157,8 +157,8 @@ class DemoTemuanBurungSeeder extends Seeder
             'unit_kerja' => $officer[1],
             'area_inspeksi' => $area,
             'grid_lokasi' => $mainGrid,
-            'risk_score' => $risk['score'],
-            'risk_level' => $risk['level'],
+            ...$risk,
+            'risk_detail' => json_encode($risk['risk_detail']),
             'aktivitas_satwa' => 'Data demo',
             'tindak_lanjut' => $handled ? 'Telah ditangani - pengusiran sirene patroli' : 'Belum ditangani',
             'detail_pengusiran' => $handled ? 'Sirene kendaraan patroli AMC' : '-',

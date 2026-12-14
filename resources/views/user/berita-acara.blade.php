@@ -182,7 +182,7 @@
                 $spesiesList = $lap->detailSatwa->pluck('nama_satwa')->unique()->filter()->values();
                 $firstSatwa = $lap->detailSatwa->first();
                 $firstFoto = $firstSatwa?->fotoLaporan?->first() ?? $lap->fotoLaporan->first();
-                $riskLevel = strtolower($lap->risk_level ?? 'rendah');
+                $risk = $lap->riskDisplay();
               @endphp
               <tr data-laporan-id="{{ $lap->id }}" onclick="openDetailModal(Number(this.dataset.laporanId))" class="hover:bg-cyan-50/40 transition-colors cursor-pointer group" title="Klik baris untuk membuka rincian Berita Acara #{{ $noReg }}">
                 <!-- No Urut -->
@@ -207,7 +207,7 @@
                   <div class="font-semibold text-slate-800">{{ $lap->tanggal->translatedFormat('d M Y') }}</div>
                   <div class="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
                     <span class="material-symbols-outlined text-xs text-slate-400">schedule</span>
-                    <span>{{ $lap->jam ? substr($lap->jam, 0, 5) . ' WIB' : ($lap->created_at ? $lap->created_at->format('H:i') . ' WIB' : '-') }}</span>
+                    <span>{{ $lap->observationTime() ? $lap->observationTime() . ' WIB' : '-' }}</span>
                   </div>
                 </td>
 
@@ -252,27 +252,14 @@
                   </div>
                 </td>
 
-                <!-- Tingkat Risiko ICAO -->
+                <!-- Tingkat Risiko -->
                 <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                  @if($riskLevel === 'kritis')
-                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-600 text-white shadow-xs ring-2 ring-rose-300 animate-pulse">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] {{ $risk['badge_class'] }}" title="Matriks {{ $risk['matrix'] }}">
+                    @if($risk['high_priority'])
                       <span class="material-symbols-outlined text-xs">warning</span>
-                      Kritis ({{ $lap->risk_score ?? 12 }})
-                    </span>
-                  @elseif($riskLevel === 'tinggi')
-                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-600 text-white shadow-xs ring-1 ring-amber-300">
-                      <span class="material-symbols-outlined text-xs">priority_high</span>
-                      Tinggi ({{ $lap->risk_score ?? 8 }})
-                    </span>
-                  @elseif($riskLevel === 'sedang')
-                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                      Sedang ({{ $lap->risk_score ?? 4 }})
-                    </span>
-                  @else
-                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                      Rendah ({{ $lap->risk_score ?? 1 }})
-                    </span>
-                  @endif
+                    @endif
+                    {{ $risk['text'] }}
+                  </span>
                 </td>
 
                 <!-- Status Verifikasi -->
@@ -449,7 +436,7 @@
             <div id="mGps" class="font-mono font-semibold text-slate-700 text-xs mt-1">-</div>
           </div>
           <div class="p-3.5 rounded-2xl border border-slate-200/90 bg-white">
-            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Matriks Risiko ICAO</span>
+            <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Matriks Risiko</span>
             <div id="mRiskScoreBadge" class="mt-1 font-bold text-xs">
               -
             </div>
@@ -740,20 +727,9 @@
       extraSection.classList.add('hidden');
     }
 
-    // Render ICAO Risk Score Badge
-    const rLvl = (data.risk_level || 'rendah').toLowerCase();
-    const rScore = data.risk_score || 1;
     const riskBadgeEl = document.getElementById('mRiskScoreBadge');
     if (riskBadgeEl) {
-      if (rLvl === 'kritis') {
-        riskBadgeEl.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white shadow-xs ring-2 ring-rose-300 animate-pulse"><span class="material-symbols-outlined text-xs">warning</span> Kritis (${rScore}/12)</span>`;
-      } else if (rLvl === 'tinggi') {
-        riskBadgeEl.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-600 text-white shadow-xs ring-1 ring-amber-300"><span class="material-symbols-outlined text-xs">priority_high</span> Tinggi (${rScore}/12)</span>`;
-      } else if (rLvl === 'sedang') {
-        riskBadgeEl.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">Sedang (${rScore}/12)</span>`;
-      } else {
-        riskBadgeEl.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Rendah (${rScore}/12)</span>`;
-      }
+      riskBadgeEl.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] ${data.risk_display.badge_class}" title="Matriks ${data.risk_display.matrix}">${data.risk_display.high_priority ? '<span class="material-symbols-outlined text-xs">warning</span> ' : ''}${data.risk_display.text}</span>`;
     }
 
     // Render Tanggapan Thread

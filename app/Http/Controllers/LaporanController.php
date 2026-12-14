@@ -13,11 +13,11 @@ use App\Models\MasterAlatDispersal;
 use App\Models\TindakanPengusiran;
 use App\Models\TitikPengamatan;
 use App\Models\User;
-use App\Services\IcaoRiskMatrixService;
 use App\Services\ImageUploadService;
 use App\Services\Risk\BirdstrikeProbabilityService;
 use App\Services\Risk\GridRiskService;
 use App\Services\Risk\ObservationPointService;
+use App\Services\Risk\WhmpRiskMatrixService;
 use App\Support\GridCode;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -173,7 +173,7 @@ class LaporanController extends Controller
         $kondisi_apron_opt = $this->getDropdownOpsi('kondisi_apron', ['Hidup', 'Mati', 'Tidak ditemukan']);
         $tindak_lanjut_opt = $this->getDropdownOpsi('tindak_lanjut', ['Telah ditangani', 'Belum ditangani']);
 
-        $satwa_list = JenisSatwa::orderByRaw('CASE WHEN id=1 THEN 1 WHEN id=2 THEN 2 WHEN id=6 THEN 3 WHEN id=9 THEN 4 WHEN id=10 THEN 5 WHEN id=8 THEN 6 ELSE 7 END, id ASC')->get();
+        $satwa_list = JenisSatwa::orderByRaw('CASE WHEN id=1 THEN 1 WHEN id=2 THEN 2 WHEN id=6 THEN 3 WHEN id=8 THEN 4 ELSE 5 END, id ASC')->get();
 
         $gridField = FormField::where('tipe', 'grid')->first();
         $gridmapImage = ($gridField && $gridField->gridmap_path) ? $gridField->gridmap_path : 'gridmap_injourney.jpeg';
@@ -263,26 +263,16 @@ class LaporanController extends Controller
     }
 
     /**
-     * Matriks risiko ICAO Doc 9137 dari total ekor per jenis; dipakai form web dan sinkron offline.
+     * Matriks risiko WHMP dari jenis satwa yang dilaporkan; dipakai form web dan sinkron offline.
      *
      * @param  array<int, array{nama?: string, lokasi?: array<int, array<string, mixed>>}>  $satwaInput
-     * @return array{score: int, level: string}
+     * @return array{risk_score: int, risk_level: string, risk_matrix: string, risk_detail: array<string, mixed>|null}
      */
-    private function assessIcaoRisk(array $satwaInput, ?string $areaInspeksi, ?string $grid): array
+    private function riskAttributes(array $satwaInput, ?string $tanggal): array
     {
-        $satwaCalculationData = [];
-        foreach ($satwaInput as $satwa) {
-            $nama = $satwa['nama'] ?? '';
-            $jumlah = collect($satwa['lokasi'] ?? [])->sum(fn ($lokasi): int => (int) ($lokasi['jumlah'] ?? 0));
+        $speciesNames = array_map(fn (array $satwa): string => (string) ($satwa['nama'] ?? ''), array_values($satwaInput));
 
-            if ($jumlah > 0 || $nama !== '') {
-                $satwaCalculationData[] = ['nama' => $nama, 'jumlah' => $jumlah];
-            }
-        }
-
-        $assessment = app(IcaoRiskMatrixService::class)->calculate($satwaCalculationData, $areaInspeksi, $grid);
-
-        return ['score' => $assessment['score'], 'level' => $assessment['level']];
+        return app(WhmpRiskMatrixService::class)->reportAttributes($speciesNames, $tanggal ? Carbon::parse($tanggal) : null);
     }
 
     /**
@@ -504,8 +494,6 @@ class LaporanController extends Controller
             }
         }
 
-        $riskAssessment = $this->assessIcaoRisk($satwaInput, $request->input('area_inspeksi', ''), $firstGrid);
-
         $laporan = Laporan::create([
             'user_id' => $user->id,
             'nama_petugas' => $request->input('nama_petugas', $user->namalengkap ?: $user->username),
@@ -525,8 +513,7 @@ class LaporanController extends Controller
             'aktivitas_satwa' => $request->input('aktivitas_satwa', '-'),
             'tindak_lanjut' => $request->input('tindak_lanjut', 'Belum ditangani'),
             'detail_pengusiran' => $request->input('detail_pengusiran', '-'),
-            'risk_score' => $riskAssessment['score'],
-            'risk_level' => $riskAssessment['level'],
+            ...$this->riskAttributes($satwaInput, $request->input('tanggal')),
             'status' => $statusLaporan,
         ]);
 
@@ -724,8 +711,6 @@ class LaporanController extends Controller
             }
         }
 
-        $riskAssessment = $this->assessIcaoRisk($satwaInput, $areaInspeksi, $firstGrid);
-
         $gpsLat = isset($payload['gps_lat']) && $payload['gps_lat'] !== '' ? (float) $payload['gps_lat'] : null;
         $gpsLng = isset($payload['gps_lng']) && $payload['gps_lng'] !== '' ? (float) $payload['gps_lng'] : null;
 
@@ -744,8 +729,7 @@ class LaporanController extends Controller
             'titik_pengamatan_id' => $this->observationPointId(is_numeric($payload['titik_pengamatan_id'] ?? null) ? (int) $payload['titik_pengamatan_id'] : null, $firstGrid),
             'gps_lat' => $gpsLat,
             'gps_lng' => $gpsLng,
-            'risk_score' => $riskAssessment['score'] ?? 1,
-            'risk_level' => $riskAssessment['level'] ?? 'rendah',
+            ...$this->riskAttributes($satwaInput, $tanggal),
             'ciri_ukuran' => $ciriUkuran,
             'kondisi_apron' => $kondisiApron,
             'aktivitas_satwa' => $aktivitasSatwa,
@@ -906,11 +890,12 @@ class LaporanController extends Controller
                 'author_role' => $authorRole,
                 'is_admin' => $t->user ? $t->user->role === 'admin' : false,
                 'created_at' => $t->created_at?->format('Y-m-d H:i:s'),
-                'created_at_human' => $t->created_at ? $t->created_at->translatedFormat('d M Y, H:i').' WIB' : '-',
+                'created_at_human' => $t->sentAtText(),
             ];
         }
 
         $data = $laporan->toArray();
+        $data['risk_display'] = $laporan->riskDisplay();
         $data['tanggapan'] = $tanggapanList;
         $data['validator_name'] = $laporan->validator ? ($laporan->validator->namalengkap ?: $laporan->validator->username) : null;
         $data['validator_jabatan'] = $laporan->validator ? $laporan->validator->validator_display_title : null;

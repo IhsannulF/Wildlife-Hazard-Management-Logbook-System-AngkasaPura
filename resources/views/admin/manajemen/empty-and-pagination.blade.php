@@ -17,7 +17,7 @@
     Menampilkan <span id="paginationRangeText" class="font-bold text-slate-navy">1 - 6</span> dari <span id="paginationTotalText" class="font-bold text-slate-navy">{{ $totalSpesies }}</span> spesies satwa <span class="text-slate-400 font-normal">(maksimal 2 baris)</span>
   </div>
 
-  <div class="flex items-center gap-1.5">
+  <div class="flex flex-wrap items-center justify-center gap-1.5">
     <button type="button" id="prevPageBtn" onclick="changeCatalogPage(-1)" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border-subtle bg-white text-xs font-semibold text-slate-navy hover:bg-surface-container hover:text-injourney-teal transition-all disabled:opacity-35 disabled:cursor-not-allowed disabled:pointer-events-none shadow-2xs cursor-pointer" title="Halaman Sebelumnya">
       <span class="material-symbols-outlined text-base">chevron_left</span>
       <span class="hidden sm:inline">Sebelumnya</span>

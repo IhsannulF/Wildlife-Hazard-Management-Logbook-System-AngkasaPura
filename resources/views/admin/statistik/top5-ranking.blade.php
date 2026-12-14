@@ -39,6 +39,12 @@
             <span class="font-bold text-slate-navy group-hover:text-injourney-teal transition-colors flex items-center gap-1.5 truncate mr-2">
               <span class="w-3.5 h-3.5 rounded-full bg-slate-100 text-slate-700 text-center text-[9px] font-black inline-flex items-center justify-center shrink-0">{{ $index + 1 }}</span>
               <span class="truncate">Grid {{ $hotspot['grid'] }}</span>
+              @php
+                $statusGrid = $statusHotspot[$hotspot['grid']] ?? \App\Services\Risk\MitigationService::STATUS_OPEN;
+              @endphp
+              <span data-status-mitigasi="{{ $statusGrid }}" class="shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold {{ ['ditangani' => 'bg-emerald-100 text-emerald-800', 'muncul_lagi' => 'bg-rose-100 text-rose-800'][$statusGrid] ?? 'bg-slate-100 text-slate-600' }}">
+                {{ \App\Services\Risk\MitigationService::STATUS_LABELS[$statusGrid] }}
+              </span>
             </span>
             <span class="font-code-coordinate font-bold text-slate-700 whitespace-nowrap">{{ $hotspot['total_ekor'] }} ekor • S {{ $fmtSkor($hotspot['skor']) }}</span>
           </div>

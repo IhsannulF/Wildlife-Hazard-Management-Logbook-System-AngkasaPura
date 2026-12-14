@@ -17,6 +17,7 @@ class User extends Authenticatable
     protected $fillable = [
         'username',
         'password',
+        'wajib_ganti_password',
         'namalengkap',
         'jabatan',
         'tanda_tangan',
@@ -35,6 +36,7 @@ class User extends Authenticatable
         return [
             'aktif' => 'boolean',
             'password' => 'hashed',
+            'wajib_ganti_password' => 'boolean',
         ];
     }
 

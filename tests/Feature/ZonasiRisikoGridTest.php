@@ -32,7 +32,7 @@ class ZonasiRisikoGridTest extends TestCase
         $far = AirportGridGeometry::cell('A', 15);
 
         $this->assertSame('runway', $runway['zona']);
-        $this->assertLessThan(100, $runway['jarak_runway_m']);
+        $this->assertSame(100, $runway['jarak_runway_m']);
         $this->assertFalse($runway['di_approach']);
         $this->assertTrue($approach['di_approach']);
         $this->assertSame('10', $approach['runway_terdekat']);
@@ -68,10 +68,10 @@ class ZonasiRisikoGridTest extends TestCase
 
         $scores = $this->scoresForTestDate();
 
-        $this->assertSame(30.7, $scores['G-10']['skor']);
+        $this->assertSame(28.8, $scores['G-10']['skor']);
         $this->assertSame(1, $scores['G-10']['pengamatan']);
-        $this->assertSame(GridRiskService::CLASS_VERY_HIGH, $scores['G-10']['kelas']);
-        $this->assertSame(1.1, $scores['A-15']['skor']);
+        $this->assertSame(GridRiskService::CLASS_HIGH, $scores['G-10']['kelas']);
+        $this->assertSame(0.8, $scores['A-15']['skor']);
         $this->assertSame(GridRiskService::CLASS_LOW, $scores['A-15']['kelas']);
     }
 
@@ -113,7 +113,7 @@ class ZonasiRisikoGridTest extends TestCase
         ]));
 
         $response->assertOk();
-        $response->assertSee('Sangat Tinggi (S = 30,7)');
+        $response->assertSee('Tinggi (S = 28,8)');
         $response->assertSee('Sangat Tinggi (S ≥ 30)');
         $response->assertDontSee('Kanal Drainase Perimeter Selatan Terminal 2');
         $response->assertDontSee('Rawa Buffer Barat &amp; Runway 10 Approach', false);

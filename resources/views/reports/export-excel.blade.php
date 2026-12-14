@@ -13,7 +13,7 @@
 <body>
   <h2>REKAPITULASI LOGBOOK PENGAMATAN SATWA LIAR</h2>
   <h3>Tahun: {{ $tahun }} {{ $zona ? "(Zona Grid $zona)" : "" }}</h3>
-  <p>Tanggal Export: {{ date('d F Y H:i') }}</p>
+  <p>Tanggal Export: {{ now(config('whms_risk.zona_waktu'))->format('d F Y H:i') }} WIB</p>
 
   <table>
     <thead>

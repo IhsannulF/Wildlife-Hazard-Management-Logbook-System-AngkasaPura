@@ -12,6 +12,48 @@ class AirportGridGeometry
 
     public const COLUMNS = 29;
 
+    /** Meter per derajat lintang dan bujur di sekitar lintang 7,38° S. */
+    private const METERS_PER_DEGREE = ['lat' => 110592.0, 'lng' => 110403.0];
+
+    /**
+     * Kode grid dari koordinat GPS (FR-0.8); null bila di luar gridmap.
+     */
+    public static function gridFromGps(float $lat, float $lng): ?string
+    {
+        $transform = self::gpsTransform();
+        $position = fn (array $factors): int => (int) floor($factors[0] + $factors[1] * $lat + $factors[2] * $lng);
+
+        return GridCode::fromCell($position($transform['baris']), $position($transform['kolom']));
+    }
+
+    /**
+     * Koefisien [konstanta, × lat, × lng] yang memetakan GPS ke posisi sel (0 = tepi kiri kolom 1 / tepi atas baris A).
+     * Gridmap diputar mengikuti arah runway, jadi kotak batas lintang–bujur biasa tidak berlaku.
+     *
+     * @return array{kolom: array{0: float, 1: float, 2: float}, baris: array{0: float, 1: float, 2: float}}
+     */
+    public static function gpsTransform(): array
+    {
+        $origin = config('whms_risk.runway.threshold.10');
+        $end = config('whms_risk.runway.threshold.28');
+        $east = ($end['lng'] - $origin['lng']) * self::METERS_PER_DEGREE['lng'];
+        $north = ($end['lat'] - $origin['lat']) * self::METERS_PER_DEGREE['lat'];
+        $length = hypot($east, $north);
+
+        // Searah runway = kolom bertambah; tegak lurus ke kanan (selatan) = baris bertambah.
+        $factors = function (float $start, float $cellSize, float $perEast, float $perNorth) use ($origin): array {
+            $byLat = $perNorth * self::METERS_PER_DEGREE['lat'] / $cellSize;
+            $byLng = $perEast * self::METERS_PER_DEGREE['lng'] / $cellSize;
+
+            return [$start - $byLat * $origin['lat'] - $byLng * $origin['lng'], $byLat, $byLng];
+        };
+
+        return [
+            'kolom' => $factors((float) config('whms_risk.runway.mulai_kolom'), (float) config('whms_risk.grid.lebar_sel_m'), $east / $length, $north / $length),
+            'baris' => $factors((float) config('whms_risk.runway.garis_tengah_baris'), (float) config('whms_risk.grid.tinggi_sel_m'), $north / $length, -$east / $length),
+        ];
+    }
+
     /**
      * Atribut semua 348 sel untuk mengisi tabel `grid_cell`.
      *
@@ -59,7 +101,9 @@ class AirportGridGeometry
      */
     public static function zone(string $row, int $column): string
     {
-        $isRunwaySpan = $column >= (int) config('whms_risk.runway.kolom_awal') && $column <= (int) config('whms_risk.runway.kolom_akhir');
+        [$x] = self::cellCenter($row, $column);
+        [$runwayStartX, $runwayEndX] = self::runwayLine();
+        $isRunwaySpan = $x >= $runwayStartX && $x <= $runwayEndX;
 
         return match (true) {
             in_array($row, ['G', 'H'], true) && $isRunwaySpan => 'runway',
@@ -87,13 +131,12 @@ class AirportGridGeometry
      */
     private static function runwayLine(): array
     {
-        $cellWidth = (float) config('whms_risk.grid.lebar_sel_m');
-        $centerlineRow = array_search(config('whms_risk.runway.baris_garis_tengah'), self::ROWS, true);
+        $startX = (float) config('whms_risk.runway.mulai_kolom') * (float) config('whms_risk.grid.lebar_sel_m');
 
         return [
-            ((int) config('whms_risk.runway.kolom_awal') - 1) * $cellWidth,
-            (int) config('whms_risk.runway.kolom_akhir') * $cellWidth,
-            ($centerlineRow + 1) * (float) config('whms_risk.grid.tinggi_sel_m'),
+            $startX,
+            $startX + (float) config('whms_risk.runway.panjang_m'),
+            (float) config('whms_risk.runway.garis_tengah_baris') * (float) config('whms_risk.grid.tinggi_sel_m'),
         ];
     }
 }

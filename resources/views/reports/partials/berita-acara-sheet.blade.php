@@ -94,37 +94,31 @@
       <td class="ba-summary-right">
         <table class="ba-risk-card" style="border-color: {{ $risk['border'] }}; background-color: {{ $risk['bg'] }};">
           <tr>
-            <td colspan="2" class="ba-risk-header">Penilaian Risiko ICAO Doc 9137</td>
+            <td colspan="2" class="ba-risk-header">Penilaian Risiko {{ $risk['is_whmp'] ? 'WHMP Juanda 2025' : 'ICAO Doc 9137' }}</td>
           </tr>
           <tr class="ba-risk-score-row">
             <td style="width: 65%;">
               <span class="ba-risk-badge" style="background-color: {{ $risk['badge_bg'] }};">
-                {{ strtoupper($risk['level']) }}
+                {{ strtoupper($risk['level_label']) }}
               </span>
               <div style="font-size: 7pt; font-weight: bold; color: {{ $risk['text'] }}; margin-top: 3pt;">
                 {{ $risk['label'] }}
               </div>
             </td>
             <td class="text-right" style="width: 35%; color: {{ $risk['text'] }};">
-              <div class="ba-risk-number">{{ $risk['score'] }}<span style="font-size: 8.5pt;">/12</span></div>
-              <div style="font-size: 6.5pt; color: #475569;">Skor ICAO</div>
+              <div class="ba-risk-number">{{ $risk['score'] }}<span style="font-size: 8.5pt;">/{{ $risk['max_score'] }}</span></div>
+              <div style="font-size: 6.5pt; color: #475569;">{{ $risk['is_whmp'] ? 'Skor WHMP' : 'Skor ICAO' }}</div>
             </td>
           </tr>
           <tr>
             <td colspan="2" style="padding: 0; background-color: #ffffff;">
               <table class="ba-risk-factor-table">
-                <tr>
-                  <td>Probabilitas (P) &times; Keparahan (S)</td>
-                  <td class="text-right font-bold">{{ $risk['probability'] }} &times; {{ $risk['severity'] }}</td>
-                </tr>
-                <tr>
-                  <td>Bobot Zona / Spesies</td>
-                  <td class="text-right font-bold">Z:{{ $risk['zone_score'] }} / Sp:{{ $risk['species_score'] }}</td>
-                </tr>
-                <tr>
-                  <td>Total Satwa Terpantau</td>
-                  <td class="text-right font-bold">{{ $risk['total_satwa'] }} ekor</td>
-                </tr>
+                @foreach($risk['factors'] as $factorLabel => $factorValue)
+                  <tr>
+                    <td>{{ $factorLabel }}</td>
+                    <td class="text-right font-bold">{{ $factorValue }}</td>
+                  </tr>
+                @endforeach
               </table>
             </td>
           </tr>

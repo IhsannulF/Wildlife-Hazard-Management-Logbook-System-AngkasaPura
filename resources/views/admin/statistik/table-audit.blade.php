@@ -109,7 +109,7 @@
         </label>
       </div>
       
-      <div class="flex items-center gap-1.5">
+      <div class="flex flex-wrap items-center justify-center gap-1.5">
         <!-- Previous Button -->
         <button type="button" id="btnAuditPrev" onclick="changeAuditPage(-1)" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border-subtle bg-card-bg hover:bg-surface-container-low text-slate-navy disabled:opacity-40 disabled:cursor-not-allowed font-medium text-xs transition-colors shadow-2xs cursor-pointer">
           <span class="material-symbols-outlined text-sm">chevron_left</span>

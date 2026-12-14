@@ -263,7 +263,7 @@
     document.getElementById('modalSpeciesRisk').innerText = risk;
     document.getElementById('modalSpeciesGrid').innerText = 'Grid ' + grid;
     document.getElementById('modalSpeciesDesc').innerText = desc || 'Karakteristik lapangan terpantau normal.';
-    document.getElementById('modalSpeciesHours').innerText = hours || '08:00 - 15:00 WIB';
+    document.getElementById('modalSpeciesHours').innerText = hours || 'Belum ada data';
     document.getElementById('modalSpeciesWeight').innerText = weight || 'FOD Ringan - Sedang';
     
     const btnLog = document.getElementById('modalBtnViewLog');
