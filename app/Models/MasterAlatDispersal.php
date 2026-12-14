@@ -20,6 +20,8 @@ class MasterAlatDispersal extends Model
         'kategori',
         'satuan',
         'stok_tersedia',
+        'kelola_stok',
+        'stok_minimum',
         'aktif',
     ];
 
@@ -30,6 +32,8 @@ class MasterAlatDispersal extends Model
     {
         return [
             'stok_tersedia' => 'integer',
+            'kelola_stok' => 'boolean',
+            'stok_minimum' => 'integer',
             'aktif' => 'boolean',
         ];
     }
@@ -40,6 +44,11 @@ class MasterAlatDispersal extends Model
     public function scopeAktif(Builder $query): void
     {
         $query->where('aktif', true);
+    }
+
+    public function perluRestok(): bool
+    {
+        return $this->kelola_stok && $this->stok_tersedia < $this->stok_minimum;
     }
 
     public function tindakanPengusiran(): HasMany

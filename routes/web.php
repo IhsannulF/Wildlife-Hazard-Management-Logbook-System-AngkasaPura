@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\PeluangBirdstrikeController as AdminPeluangBirdst
 use App\Http\Controllers\Admin\PengusiranController as AdminPengusiranController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\StatistikController as AdminStatistikController;
+use App\Http\Controllers\Admin\StokController as AdminStokController;
 use App\Http\Controllers\Admin\TitikPengamatanController as AdminTitikPengamatanController;
 use App\Http\Controllers\AiIdentifikasiController;
 use App\Http\Controllers\AuthController;
@@ -191,6 +192,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         Route::get('/peluang/narasi', [AdminPeluangBirdstrikeController::class, 'narasi'])->name('peluang.narasi');
 
         Route::get('/pengusiran', [AdminPengusiranController::class, 'index'])->name('pengusiran.index');
+        Route::get('/pengusiran/alat/{alat}/stok', [AdminStokController::class, 'show'])->name('pengusiran.stok.show');
+        Route::post('/pengusiran/alat/{alat}/stok', [AdminStokController::class, 'store'])->name('pengusiran.stok.store');
         Route::post('/pengusiran/alat', [AdminPengusiranController::class, 'storeAlat'])->name('pengusiran.alat.store');
         Route::put('/pengusiran/alat/{id}', [AdminPengusiranController::class, 'updateAlat'])->name('pengusiran.alat.update');
         Route::post('/pengusiran/alat/{id}/toggle', [AdminPengusiranController::class, 'toggleAlat'])->name('pengusiran.alat.toggle');

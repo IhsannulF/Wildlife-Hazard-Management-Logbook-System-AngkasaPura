@@ -290,6 +290,58 @@
       @endif
     </div>
 
+    <!-- STOK BAHAN HABIS PAKAI & REKAP KONSUMSI BULANAN -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-800">Stok &amp; Konsumsi Bahan Pengusir</h2>
+          <p class="text-[11px] text-slate-500">Pemakaian bulan {{ $bulan->locale('id')->translatedFormat('F Y') }}. Stok berkurang otomatis saat pengusiran dicatat.</p>
+        </div>
+        <form method="GET" action="{{ route('admin.ai.pengusiran.index') }}" class="flex items-center gap-2">
+          <input type="month" name="bulan" value="{{ $bulan->format('Y-m') }}" aria-label="Bulan rekap" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200/90 bg-slate-50/80 text-slate-700 focus:outline-none focus:border-[#00A9C1]">
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">Tampilkan</button>
+        </form>
+      </div>
+
+      @if($stokList->contains(fn ($alat) => $alat->aktif && $alat->perluRestok()))
+        <div role="alert" class="mx-4 sm:mx-5 mt-4 bg-amber-50 text-amber-900 border border-amber-200 rounded-xl p-3.5 text-xs font-medium">
+          Stok di bawah batas minimum:
+          {{ $stokList->filter(fn ($alat) => $alat->aktif && $alat->perluRestok())->pluck('nama_alat')->join(', ') }}.
+        </div>
+      @endif
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase font-bold tracking-wider border-b border-slate-200/80">
+              <th class="py-3 px-4">Bahan</th>
+              <th class="py-3 px-4 text-right">Terpakai</th>
+              <th class="py-3 px-4 text-right">Stok Sekarang</th>
+              <th class="py-3 px-4 text-right">Minimum</th>
+              <th class="py-3 px-4 text-center">Kartu Stok</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @forelse($stokList as $alat)
+              <tr class="{{ $alat->perluRestok() ? 'bg-amber-50/40' : '' }}">
+                <td class="py-3 px-4 font-semibold text-slate-800">{{ $alat->nama_alat }}</td>
+                <td class="py-3 px-4 text-right font-mono">{{ number_format($pemakaianBulanan[$alat->id] ?? 0, 0, ',', '.') }} {{ $alat->satuan }}</td>
+                <td class="py-3 px-4 text-right font-mono {{ $alat->stok_tersedia < 0 ? 'text-rose-700 font-bold' : '' }}">{{ number_format($alat->stok_tersedia, 0, ',', '.') }}</td>
+                <td class="py-3 px-4 text-right font-mono">{{ number_format($alat->stok_minimum, 0, ',', '.') }}</td>
+                <td class="py-3 px-4 text-center">
+                  <a href="{{ route('admin.ai.pengusiran.stok.show', $alat) }}" class="font-bold text-[#007fa3] hover:underline">Lihat</a>
+                </td>
+              </tr>
+            @empty
+              <tr>
+                <td colspan="5" class="py-8 px-4 text-center text-slate-500">Belum ada bahan yang stoknya dikelola. Centang "Kelola stok" pada alat di bawah.</td>
+              </tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- 4. MASTER ALAT DISPERSAL -->
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
       <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center gap-2.5">
@@ -321,7 +373,7 @@
                 <td class="py-3 px-4 font-semibold text-slate-800">{{ $alat->nama_alat }}</td>
                 <td class="py-3 px-4 text-slate-600">{{ $alat->kategori }}</td>
                 <td class="py-3 px-4 text-slate-600">{{ $alat->satuan }}</td>
-                <td class="py-3 px-4 text-right font-mono">{{ number_format($alat->stok_tersedia, 0, ',', '.') }}</td>
+                <td class="py-3 px-4 text-right font-mono">{{ $alat->kelola_stok ? number_format($alat->stok_tersedia, 0, ',', '.') : '–' }}</td>
                 <td class="py-3 px-4 text-right font-mono">{{ $alat->tindakan_pengusiran_count }}×</td>
                 <td class="py-3 px-4">
                   <span class="inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold {{ $alat->aktif ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' }}">
@@ -336,7 +388,8 @@
                             data-nama="{{ $alat->nama_alat }}"
                             data-kategori="{{ $alat->kategori }}"
                             data-satuan="{{ $alat->satuan }}"
-                            data-stok="{{ $alat->stok_tersedia }}"
+                            data-kelola="{{ $alat->kelola_stok ? '1' : '0' }}"
+                            data-minimum="{{ $alat->stok_minimum }}"
                             title="Ubah alat" aria-label="Ubah {{ $alat->nama_alat }}">
                       <span class="material-symbols-outlined text-base">edit</span>
                     </button>
@@ -398,9 +451,19 @@
             <input type="text" name="satuan" id="alatSatuan" maxlength="50" required placeholder="Butir, Kali, Menit" class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#00A9C1]">
           </div>
         </div>
-        <div>
-          <label for="alatStok" class="block font-semibold text-slate-700 mb-1">Stok Tersedia</label>
-          <input type="number" name="stok_tersedia" id="alatStok" min="0" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#00A9C1]">
+        <label class="flex items-center gap-2 font-semibold text-slate-700">
+          <input type="checkbox" name="kelola_stok" id="alatKelola" value="1" class="rounded border-slate-300 text-[#007fa3]">
+          Kelola stok (bahan habis pakai)
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <div id="alatStokWrap">
+            <label for="alatStok" class="block font-semibold text-slate-700 mb-1">Stok Awal</label>
+            <input type="number" name="stok_tersedia" id="alatStok" min="0" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#00A9C1]">
+          </div>
+          <div>
+            <label for="alatMinimum" class="block font-semibold text-slate-700 mb-1">Stok Minimum</label>
+            <input type="number" name="stok_minimum" id="alatMinimum" min="0" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#00A9C1]">
+          </div>
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
@@ -431,6 +494,7 @@
         form.reset();
         form.action = form.dataset.storeAction;
         field('alatMethod').value = 'POST';
+        field('alatStokWrap').classList.remove('hidden');
         show('Tambah Alat Dispersal');
       });
 
@@ -441,7 +505,9 @@
           field('alatNama').value = button.dataset.nama;
           field('alatKategori').value = button.dataset.kategori;
           field('alatSatuan').value = button.dataset.satuan;
-          field('alatStok').value = button.dataset.stok;
+          field('alatKelola').checked = button.dataset.kelola === '1';
+          field('alatMinimum').value = button.dataset.minimum;
+          field('alatStokWrap').classList.add('hidden');
           show('Ubah Alat Dispersal');
         });
       });

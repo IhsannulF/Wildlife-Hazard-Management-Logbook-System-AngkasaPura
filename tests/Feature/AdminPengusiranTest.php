@@ -117,7 +117,8 @@ class AdminPengusiranTest extends TestCase
 
         $response->assertSessionHasNoErrors();
         $this->assertSame('Dentuman', $alat->fresh()->satuan);
-        $this->assertSame(10, $alat->fresh()->stok_tersedia);
+        // Stok tidak bisa diketik langsung lewat form alat; hanya lewat kartu stok.
+        $this->assertSame(0, $alat->fresh()->stok_tersedia);
     }
 
     public function test_admin_menonaktifkan_alat(): void

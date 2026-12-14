@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Stok\StokService;
 use Database\Factories\TindakanPengusiranFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,10 @@ class TindakanPengusiran extends Model
 
     protected $table = 'tindakan_pengusiran';
 
+    protected $attributes = [
+        'jumlah_digunakan' => 1,
+    ];
+
     protected $fillable = [
         'laporan_id',
         'alat_id',
@@ -40,6 +45,14 @@ class TindakanPengusiran extends Model
         'hasil',
         'keterangan',
     ];
+
+    /**
+     * Stok dikurangi di sini agar berlaku untuk semua jalur pencatatan (tombol cepat, form inspeksi, sinkron offline).
+     */
+    protected static function booted(): void
+    {
+        static::created(fn (TindakanPengusiran $tindakan) => app(StokService::class)->catatPemakaian($tindakan));
+    }
 
     /**
      * @return array<string, string>

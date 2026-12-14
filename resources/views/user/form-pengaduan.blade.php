@@ -605,6 +605,11 @@
               <p class="text-[11px] text-slate-500 mt-1">Tercatat ke log pengusiran pada jam dan grid laporan ini.</p>
             </div>
             <div>
+              <label for="inputJumlahPengusiran" class="block text-xs font-bold text-slate-700 mb-2">Jumlah Dipakai</label>
+              <input type="number" name="pengusiran_jumlah" id="inputJumlahPengusiran" value="{{ old('pengusiran_jumlah', 1) }}" min="1" max="1000" inputmode="numeric" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition-all">
+              <p class="text-[11px] text-slate-500 mt-1">Misalnya jumlah cartridge yang ditembakkan.</p>
+            </div>
+            <div>
               <label for="selectHasilPengusiran" class="block text-xs font-bold text-slate-700 mb-2">Hasil Pengusiran</label>
               <select name="pengusiran_hasil" id="selectHasilPengusiran" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition-all">
                 <option value="">-- Pilih --</option>
