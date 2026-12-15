@@ -59,6 +59,50 @@ class AdminDashboardStatistikTest extends TestCase
         $response->assertSee('id="whmsStatistikData"', false);
     }
 
+    public function test_grafik_bulanan_per_jenis_menampilkan_lima_jenis_terbanyak_dan_menggabung_sisanya(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->createReportWithAnimals('2019-01-10', '07:00:00', [
+            ['nama_satwa' => 'Burung Kuntul', 'jumlah' => 10, 'grid' => 'K-10'],
+            ['nama_satwa' => 'Burung Cangak Abu', 'jumlah' => 8, 'grid' => 'K-10'],
+            ['nama_satwa' => 'Burung Blekok', 'jumlah' => 6, 'grid' => 'K-10'],
+            ['nama_satwa' => 'Burung Pipit', 'jumlah' => 2, 'grid' => 'K-10'],
+            ['nama_satwa' => 'Biawak Air', 'jumlah' => 9, 'grid' => 'K-10'],
+        ]);
+        $this->createReportWithAnimals('2019-04-02', '07:00:00', [
+            ['nama_satwa' => 'Burung Kuntul', 'jumlah' => 3, 'grid' => 'D-9'],
+            ['nama_satwa' => 'Burung Tekukur', 'jumlah' => 5, 'grid' => 'D-9'],
+            ['nama_satwa' => 'Burung Gereja', 'jumlah' => 4, 'grid' => 'D-9'],
+            ['nama_satwa' => 'Burung Pipit', 'jumlah' => 1, 'grid' => 'D-9'],
+        ]);
+
+        $tren = $this->actingAs($admin)->get(route('admin.dashboard', ['tahun' => 2019]))->viewData('statistik')['tren'];
+
+        $perJenis = array_column($tren['per_jenis'], 'jumlah', 'nama');
+        $this->assertSame(
+            ['Burung Kuntul', 'Burung Cangak Abu', 'Burung Blekok', 'Burung Tekukur', 'Burung Gereja', 'Lainnya'],
+            array_keys($perJenis)
+        );
+        $this->assertSame(13, array_sum($perJenis['Burung Kuntul']));
+        $this->assertSame([2, 0, 0, 1], array_slice($perJenis['Lainnya'], 0, 4));
+        foreach (range(0, 11) as $month) {
+            $this->assertSame($tren['burung'][$month], array_sum(array_column($perJenis, $month)));
+        }
+    }
+
+    public function test_grafik_per_jenis_tanpa_segmen_lainnya_bila_jenis_tidak_lebih_dari_lima(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->createReportWithAnimals('2019-06-10', '07:00:00', [
+            ['nama_satwa' => 'Burung Kuntul', 'jumlah' => 4, 'grid' => 'K-10'],
+        ]);
+
+        $perJenis = $this->actingAs($admin)->get(route('admin.dashboard', ['tahun' => 2019]))->viewData('statistik')['tren']['per_jenis'];
+
+        $this->assertSame(['Burung Kuntul'], array_column($perJenis, 'nama'));
+        $this->assertSame(4, $perJenis[0]['jumlah'][5]);
+    }
+
     public function test_grid_activity_only_counts_the_last_six_months_of_a_past_year(): void
     {
         $admin = User::factory()->admin()->create();

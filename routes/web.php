@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\MitigasiController as AdminMitigasiController;
 use App\Http\Controllers\Admin\PeluangBirdstrikeController as AdminPeluangBirdstrikeController;
 use App\Http\Controllers\Admin\PengusiranController as AdminPengusiranController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\SimulasiRisikoController as AdminSimulasiRisikoController;
 use App\Http\Controllers\Admin\StatistikController as AdminStatistikController;
 use App\Http\Controllers\Admin\StokController as AdminStokController;
 use App\Http\Controllers\Admin\TiketKendalaController as AdminTiketKendalaController;
@@ -127,6 +128,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/mitigasi', [AdminMitigasiController::class, 'store'])->name('mitigasi.store');
     Route::put('/mitigasi/{mitigasi}', [AdminMitigasiController::class, 'update'])->name('mitigasi.update');
     Route::delete('/mitigasi/{mitigasi}', [AdminMitigasiController::class, 'destroy'])->name('mitigasi.destroy');
+
+    // Silabus SIE: simulasi What-If indeks risiko satwa (hanya menghitung, tidak menyimpan)
+    Route::get('/simulasi-risiko', AdminSimulasiRisikoController::class)->name('simulasi-risiko');
 
     // PRD v2.1 F8: Master attractor
     Route::get('/attractor', [AdminAttractorController::class, 'index'])->name('attractor.index');

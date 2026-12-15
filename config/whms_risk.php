@@ -154,6 +154,16 @@ return [
     ],
 
     /*
+    | Simulasi What-If (silabus SIE): asumsi tim, bukan nilai WHMP, dan perlu disetujui Safety Manager.
+    | Rumput yang tidak dipotong menjadi attractor, sehingga satwa lebih sering terlihat: tiap
+    | `minggu_per_tingkat_kemungkinan` minggu penundaan menaikkan kemungkinan (Tabel 2.5) satu tingkat, maksimal 5.
+    */
+    'simulasi' => [
+        'minggu_per_tingkat_kemungkinan' => 2,
+        'maks_minggu_tunda' => 8,
+    ],
+
+    /*
     | FR-0.7: peringatan muncul bila data kosong lebih dari `maks_interval_kosong`
     | interval berturut-turut dalam `jendela_jam` terakhir. Observasi hanya dinilai
     | pada jam patroli, karena malam tanpa laporan memang wajar.

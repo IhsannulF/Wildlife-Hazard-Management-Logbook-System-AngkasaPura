@@ -97,10 +97,10 @@
       <div class="flex flex-wrap items-start justify-between gap-2 mb-2.5">
         <div>
           <h3 class="text-xs sm:text-sm font-bold text-slate-navy flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-sm text-injourney-teal">trending_up</span>
-            Tren Populasi Burung Bulanan
+            <span class="material-symbols-outlined text-sm text-injourney-teal">stacked_bar_chart</span>
+            Temuan Burung Bulanan per Jenis
           </h3>
-          <p class="text-[11px] text-secondary mt-0.5">Total ekor burung yang tercatat per bulan, {{ $statistik['tahun'] }}. Arahkan kursor untuk jumlah observasi.</p>
+          <p class="text-[11px] text-secondary mt-0.5">Ekor burung per bulan, {{ $statistik['tahun'] }}: {{ \App\Services\Statistics\BirdStatisticsService::STACKED_SPECIES_LIMIT }} jenis terbanyak setahun, sisanya digabung "Lainnya". Arahkan kursor untuk rincian dan jumlah observasi.</p>
         </div>
         @if($bulanDenganData > 0)
           <span class="text-[10px] px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-900 border border-cyan-200 font-bold">
@@ -108,9 +108,38 @@
           </span>
         @endif
       </div>
-      <div class="relative w-full h-56 sm:h-64">
-        <canvas id="trendChart" role="img" aria-label="Tren populasi burung bulanan"></canvas>
+      <div class="relative w-full h-64 sm:h-72">
+        <canvas id="trendChart" role="img" aria-label="Temuan burung bulanan per jenis, batang bertumpuk"></canvas>
       </div>
+      @if(count($statistik['tren']['per_jenis']) > 0)
+        <details class="mt-2 text-[11px]">
+          <summary class="cursor-pointer font-semibold text-injourney-teal">Lihat tabel per jenis</summary>
+          <div class="overflow-x-auto mt-1.5">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="text-secondary border-b border-border-subtle">
+                  <th class="text-left font-semibold py-1 pr-2">Jenis</th>
+                  @foreach($statistik['tren']['labels'] as $labelBulan)
+                    <th class="font-semibold py-1 px-1">{{ $labelBulan }}</th>
+                  @endforeach
+                  <th class="font-semibold py-1 pl-2">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @foreach($statistik['tren']['per_jenis'] as $seri)
+                  <tr class="border-b border-border-subtle/60 text-slate-700">
+                    <td class="text-left py-1 pr-2 font-semibold text-slate-navy whitespace-nowrap">{{ $seri['nama'] }}</td>
+                    @foreach($seri['jumlah'] as $jumlahBulan)
+                      <td class="py-1 px-1">{{ $jumlahBulan > 0 ? $fmt($jumlahBulan) : '–' }}</td>
+                    @endforeach
+                    <td class="py-1 pl-2 font-bold text-slate-navy">{{ $fmt(array_sum($seri['jumlah'])) }}</td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+          </div>
+        </details>
+      @endif
       @if($bulanDenganData < 3)
         <p class="mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Baru {{ $bulanDenganData }} bulan berisi data — tren naik/turun belum dapat disimpulkan.</p>
       @endif

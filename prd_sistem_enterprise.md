@@ -4,7 +4,7 @@
 
 | Informasi | Keterangan |
 | :--- | :--- |
-| Versi | 0.4 (langkah 1, 2, dan 4 sudah diimplementasikan) |
+| Versi | 0.5 (langkah 1, 2, dan 4 selesai; langkah 5 siap diperiksa di server) |
 | Tanggal | 14 Desember 2026 |
 | Acuan | RPS Sistem Enterprise (OBE), Modul Odoo 17, Motiwalla & Thompson (2012) *Enterprise Systems for Management* |
 | Kaitan dengan PRD project | Melengkapi `REQ-RISK-003` di `prd_v2.md` (stok alat pengusir) |
@@ -179,15 +179,44 @@ Proses pembelian ke pemasok terjadi di luar aplikasi. Aplikasi hanya mencatat pe
 - Pegawai: membuat tiket dan melihat tiket miliknya.
 - Admin: daftar tiket, mengubah status, menanggapi.
 
-**Checklist go-live (dicentang tim setelah benar-benar diperiksa)**
+**Checklist go-live (dicentang tim setelah benar-benar diperiksa di server tujuan)**
 
-- [ ] Semua test lulus
-- [ ] `APP_DEBUG=false`
-- [ ] Password bawaan sudah diganti
-- [ ] Backup database dibuat dan pemulihannya sudah dicoba
-- [ ] Scheduler berjalan
+Butir bertanda (otomatis) dicek dengan `php artisan golive:periksa`. Perintah ini hanya membaca dan keluar dengan status gagal bila ada yang belum beres.
+
+- [ ] Semua test lulus (di komputer pengembangan, bukan di database produksi)
+- [ ] `APP_ENV=production` dan `APP_DEBUG=false` (otomatis)
+- [ ] Semua migrasi sudah dijalankan (otomatis)
+- [ ] Semua akun aktif sudah mengganti password bawaan (otomatis)
+- [ ] Scheduler berjalan: snapshot cuaca terakhir tidak lebih dari 30 menit (otomatis)
+- [ ] Backup database berumur paling lama 24 jam ada di `storage/app/backup` (otomatis)
+- [ ] Pemulihan backup sudah dicoba
+- [ ] Folder foto `storage/app/private` dan `storage/app/public` ikut dicadangkan
 - [ ] Pengguna sudah dilatih
 - [ ] Ada penanggung jawab tiket
+
+**Backup dan uji pemulihan**
+
+Jalankan di Git Bash atau terminal Linux. Pemulihan diuji ke database terpisah, bukan ke database yang sedang dipakai.
+
+```bash
+mysqldump -u USER -p --single-transaction --default-character-set=utf8mb4 --result-file=storage/app/backup/golive.sql logbook_project_baru
+mysql -u USER -p -e "CREATE DATABASE logbook_uji_pulih CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mysql -u USER -p --default-character-set=utf8mb4 logbook_uji_pulih < storage/app/backup/golive.sql
+```
+
+Bandingkan jumlah data kedua database, lalu hapus `logbook_uji_pulih`.
+
+**Hasil pemeriksaan di komputer pengembangan, 14 Desember 2026**
+
+| Butir | Hasil | Keterangan |
+| :--- | :--- | :--- |
+| Mode produksi | Belum | Masih `local` dengan debug aktif, wajar untuk pengembangan |
+| Migrasi | OK | Tidak ada yang tertunda |
+| Password bawaan | Belum | Akun `amc`, `pk`, dan `security` |
+| Scheduler | Belum | Snapshot cuaca terakhir 26 November 2026 |
+| Backup dan pemulihan database | OK | 33 tabel dipulihkan ke database uji, checksum semua tabel sama |
+
+Pelatihan pengguna dan penanggung jawab tiket belum ditentukan.
 
 **Test:** pegawai hanya melihat tiketnya sendiri; hanya admin yang bisa mengubah status.
 

@@ -49,41 +49,49 @@
       }
     }
 
-    // 1. Tren populasi burung bulanan (satu sumbu: ekor burung; observasi di tooltip)
+    // 1. Temuan burung bulanan per jenis (batang bertumpuk). Warna mengikuti urutan jenis terbanyak setahun;
+    //    "Lainnya" selalu abu-abu agar tidak terbaca sebagai satu jenis.
     const tren = WHMS_STATISTIK.tren;
+    const SPECIES_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'];
+    const OTHER_COLOR = '#a3acb9';
+    let speciesColorIndex = 0;
     draw('trendChart', {
-      type: 'line',
+      type: 'bar',
       data: {
         labels: tren.labels,
-        datasets: [{
-          label: 'Ekor burung',
-          data: tren.burung,
-          borderColor: COLOR.teal,
-          backgroundColor: 'rgba(0, 163, 180, 0.10)',
-          fill: true,
-          tension: 0.3,
-          borderWidth: 2,
-          pointRadius: 4,
-          pointHoverRadius: 6,
-          pointBackgroundColor: COLOR.teal,
-          pointBorderColor: COLOR.surface,
-          pointBorderWidth: 2,
-        }],
+        datasets: tren.per_jenis.map((series) => ({
+          label: series.nama.replace(/^Burung\s+/i, ''),
+          data: series.jumlah,
+          backgroundColor: series.nama === @json(\App\Services\Statistics\BirdStatisticsService::OTHER_SPECIES_LABEL) ? OTHER_COLOR : SPECIES_COLORS[speciesColorIndex++],
+          borderColor: COLOR.surface,
+          borderWidth: { top: 2 },
+          borderRadius: 4,
+          borderSkipped: 'start',
+          maxBarThickness: 28,
+        })),
       },
       options: {
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { display: false },
+          legend: { display: true, position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, font: { size: 10 } } },
           tooltip: {
             ...tooltip,
+            displayColors: true,
+            filter: (item) => item.parsed.y > 0,
             callbacks: {
-              label: (ctx) => `${nf.format(ctx.parsed.y)} ekor burung`,
-              afterLabel: (ctx) => `${nf.format(tren.observasi[ctx.dataIndex])} laporan observasi`,
+              label: (ctx) => `${ctx.dataset.label}: ${nf.format(ctx.parsed.y)} ekor`,
+              footer: (items) => items.length === 0 ? '' : [
+                `Total ${nf.format(tren.burung[items[0].dataIndex])} ekor`,
+                `${nf.format(tren.observasi[items[0].dataIndex])} laporan observasi`,
+              ],
             },
           },
         },
-        scales: { x: categoryAxis, y: valueAxis('Ekor') },
+        scales: {
+          x: { ...categoryAxis, stacked: true },
+          y: { ...valueAxis('Ekor'), stacked: true },
+        },
       },
     });
 
