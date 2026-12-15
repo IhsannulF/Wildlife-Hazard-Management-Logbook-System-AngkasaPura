@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAlatDispersalRequest;
 use App\Models\MasterAlatDispersal;
 use App\Models\TindakanPengusiran;
+use App\Services\Stok\StokService;
 use App\Support\GridCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -25,6 +28,7 @@ class PengusiranController extends Controller
             'alat_id' => ['nullable', 'integer'],
             'grid' => ['nullable', 'string', 'max:20'],
             'hasil' => ['nullable', Rule::in(array_keys(TindakanPengusiran::HASIL))],
+            'bulan' => ['nullable', 'date_format:Y-m'],
         ]);
 
         $query = TindakanPengusiran::query()
@@ -61,15 +65,31 @@ class PengusiranController extends Controller
             ->orderBy('nama_alat')
             ->get();
 
-        return view('admin.ai.pengusiran.index', compact('tindakanList', 'alatList', 'stats', 'filters'));
+        $stokList = $alatList->where('kelola_stok', true);
+        $bulan = Carbon::createFromFormat('!Y-m', $filters['bulan'] ?? now(config('whms_risk.zona_waktu'))->format('Y-m'));
+        $pemakaianBulanan = TindakanPengusiran::query()
+            ->whereIn('alat_id', $stokList->modelKeys())
+            ->whereBetween('waktu', [$bulan->format('Y-m-01 00:00:00'), $bulan->format('Y-m-t 23:59:59')])
+            ->groupBy('alat_id')
+            ->selectRaw('alat_id, SUM(jumlah_digunakan) as total')
+            ->pluck('total', 'alat_id');
+
+        return view('admin.ai.pengusiran.index', compact('tindakanList', 'alatList', 'stats', 'filters', 'stokList', 'bulan', 'pemakaianBulanan'));
     }
 
-    public function storeAlat(StoreAlatDispersalRequest $request): RedirectResponse
+    public function storeAlat(StoreAlatDispersalRequest $request, StokService $stok): RedirectResponse
     {
-        $alat = MasterAlatDispersal::create([
-            ...$request->validated(),
-            'stok_tersedia' => $request->integer('stok_tersedia'),
-        ]);
+        $alat = DB::transaction(function () use ($request, $stok): MasterAlatDispersal {
+            $alat = MasterAlatDispersal::create([
+                ...$request->safe()->except('stok_tersedia'),
+                'kelola_stok' => $request->boolean('kelola_stok'),
+                'stok_minimum' => $request->integer('stok_minimum'),
+            ]);
+
+            $stok->sesuaikan($alat->id, $request->integer('stok_tersedia'), $request->user()->id, 'Stok awal');
+
+            return $alat;
+        });
 
         return redirect()->route('admin.ai.pengusiran.index')->with('success', "Alat \"{$alat->nama_alat}\" berhasil ditambahkan.");
     }
@@ -79,7 +99,8 @@ class PengusiranController extends Controller
         $alat = MasterAlatDispersal::findOrFail($id);
         $alat->update([
             ...$request->validated(),
-            'stok_tersedia' => $request->integer('stok_tersedia'),
+            'kelola_stok' => $request->boolean('kelola_stok'),
+            'stok_minimum' => $request->integer('stok_minimum'),
         ]);
 
         return redirect()->route('admin.ai.pengusiran.index')->with('success', "Alat \"{$alat->nama_alat}\" berhasil diperbarui.");

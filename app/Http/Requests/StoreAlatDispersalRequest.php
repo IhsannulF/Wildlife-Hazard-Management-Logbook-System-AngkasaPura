@@ -27,7 +27,10 @@ class StoreAlatDispersalRequest extends FormRequest
             ],
             'kategori' => ['required', Rule::in(MasterAlatDispersal::KATEGORI)],
             'satuan' => ['required', 'string', 'max:50'],
-            'stok_tersedia' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            // Stok hanya diisi saat alat dibuat; sesudahnya berubah lewat kartu stok.
+            'stok_tersedia' => $this->route('id') ? ['exclude'] : ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'kelola_stok' => ['nullable', 'boolean'],
+            'stok_minimum' => ['nullable', 'integer', 'min:0', 'max:1000000'],
         ];
     }
 
@@ -38,7 +41,8 @@ class StoreAlatDispersalRequest extends FormRequest
     {
         return [
             'nama_alat' => 'nama alat',
-            'stok_tersedia' => 'stok tersedia',
+            'stok_tersedia' => 'stok awal',
+            'stok_minimum' => 'stok minimum',
         ];
     }
 }

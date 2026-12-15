@@ -12,7 +12,10 @@ use App\Http\Controllers\Admin\MitigasiController as AdminMitigasiController;
 use App\Http\Controllers\Admin\PeluangBirdstrikeController as AdminPeluangBirdstrikeController;
 use App\Http\Controllers\Admin\PengusiranController as AdminPengusiranController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\SimulasiRisikoController as AdminSimulasiRisikoController;
 use App\Http\Controllers\Admin\StatistikController as AdminStatistikController;
+use App\Http\Controllers\Admin\StokController as AdminStokController;
+use App\Http\Controllers\Admin\TiketKendalaController as AdminTiketKendalaController;
 use App\Http\Controllers\Admin\TitikPengamatanController as AdminTitikPengamatanController;
 use App\Http\Controllers\AiIdentifikasiController;
 use App\Http\Controllers\AuthController;
@@ -21,6 +24,7 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\TanggapanController;
+use App\Http\Controllers\TiketKendalaController;
 use App\Http\Controllers\TindakanPengusiranController;
 use App\Http\Controllers\UserDashboardController;
 use Illuminate\Support\Facades\Route;
@@ -94,6 +98,10 @@ Route::get('/storage/uploads/attractor/{attractor}', [AdminAttractorController::
 Route::middleware(['auth', 'role:pegawai'])->group(function () {
     Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('user.dashboard');
     Route::get('/berita-acara', [UserDashboardController::class, 'beritaAcara'])->name('user.berita-acara');
+
+    // Tiket kendala aplikasi
+    Route::get('/kendala', [TiketKendalaController::class, 'index'])->name('kendala.index');
+    Route::post('/kendala', [TiketKendalaController::class, 'store'])->middleware('throttle:10,1')->name('kendala.store');
 });
 
 // Rute Admin
@@ -121,6 +129,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/mitigasi/{mitigasi}', [AdminMitigasiController::class, 'update'])->name('mitigasi.update');
     Route::delete('/mitigasi/{mitigasi}', [AdminMitigasiController::class, 'destroy'])->name('mitigasi.destroy');
 
+    // Silabus SIE: simulasi What-If indeks risiko satwa (hanya menghitung, tidak menyimpan)
+    Route::get('/simulasi-risiko', AdminSimulasiRisikoController::class)->name('simulasi-risiko');
+
     // PRD v2.1 F8: Master attractor
     Route::get('/attractor', [AdminAttractorController::class, 'index'])->name('attractor.index');
     Route::post('/attractor', [AdminAttractorController::class, 'store'])->name('attractor.store');
@@ -137,6 +148,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::get('/manajemen', [AdminManajemenController::class, 'index'])->name('manajemen');
     Route::get('/manajemen-user', [AdminManajemenController::class, 'userIndex'])->name('users');
+
+    // Tiket kendala aplikasi
+    Route::get('/kendala', [AdminTiketKendalaController::class, 'index'])->name('kendala.index');
+    Route::put('/kendala/{tiket}', [AdminTiketKendalaController::class, 'update'])->name('kendala.update');
 
     // Manajemen Fields
     Route::post('/manajemen/fields', [AdminManajemenController::class, 'storeField'])->name('manajemen.fields.store');
@@ -191,6 +206,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         Route::get('/peluang/narasi', [AdminPeluangBirdstrikeController::class, 'narasi'])->name('peluang.narasi');
 
         Route::get('/pengusiran', [AdminPengusiranController::class, 'index'])->name('pengusiran.index');
+        Route::get('/pengusiran/alat/{alat}/stok', [AdminStokController::class, 'show'])->name('pengusiran.stok.show');
+        Route::post('/pengusiran/alat/{alat}/stok', [AdminStokController::class, 'store'])->name('pengusiran.stok.store');
         Route::post('/pengusiran/alat', [AdminPengusiranController::class, 'storeAlat'])->name('pengusiran.alat.store');
         Route::put('/pengusiran/alat/{id}', [AdminPengusiranController::class, 'updateAlat'])->name('pengusiran.alat.update');
         Route::post('/pengusiran/alat/{id}/toggle', [AdminPengusiranController::class, 'toggleAlat'])->name('pengusiran.alat.toggle');

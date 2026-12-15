@@ -297,7 +297,7 @@ class LaporanController extends Controller
     /**
      * Catat tindakan pengusiran yang dilakukan saat inspeksi pada waktu dan grid laporan.
      */
-    private function recordDispersalAction(Laporan $laporan, User $user, ?int $alatId, ?string $hasil): void
+    private function recordDispersalAction(Laporan $laporan, User $user, ?int $alatId, ?string $hasil, ?int $jumlah): void
     {
         if (! $alatId || ! MasterAlatDispersal::query()->aktif()->whereKey($alatId)->exists()) {
             return;
@@ -309,6 +309,7 @@ class LaporanController extends Controller
             'user_id' => $user->id,
             'waktu' => Carbon::parse($laporan->tanggal->toDateString().' '.($laporan->jam ?: '00:00:00')),
             'grid' => $laporan->grid_lokasi ?: '-',
+            'jumlah_digunakan' => $jumlah ?: 1,
             'hasil' => array_key_exists((string) $hasil, TindakanPengusiran::HASIL) ? $hasil : null,
         ]);
     }
@@ -415,6 +416,7 @@ class LaporanController extends Controller
             'satwa.*.lokasi.*.arah_terbang' => ['nullable', Rule::in(array_keys(DetailSatwa::ARAH_TERBANG))],
             'satwa.*.lokasi.*.ketinggian' => ['nullable', Rule::in(array_keys(DetailSatwa::KETINGGIAN))],
             'pengusiran_alat_id' => ['nullable', 'integer'],
+            'pengusiran_jumlah' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'pengusiran_hasil' => ['nullable', Rule::in(array_keys(TindakanPengusiran::HASIL))],
             'titik_pengamatan_id' => ['nullable', 'integer'],
             'ai_identifikasi_id' => ['nullable', 'integer'],
@@ -603,7 +605,8 @@ class LaporanController extends Controller
             $laporan,
             $user,
             $request->integer('pengusiran_alat_id') ?: null,
-            $request->input('pengusiran_hasil')
+            $request->input('pengusiran_hasil'),
+            $request->integer('pengusiran_jumlah') ?: null
         );
 
         $this->linkAiIdentification($laporan, $user, $request->integer('ai_identifikasi_id') ?: null);
@@ -838,7 +841,8 @@ class LaporanController extends Controller
             $laporan,
             $user,
             isset($payload['pengusiran_alat_id']) ? (int) $payload['pengusiran_alat_id'] : null,
-            $payload['pengusiran_hasil'] ?? null
+            $payload['pengusiran_hasil'] ?? null,
+            isset($payload['pengusiran_jumlah']) ? (int) $payload['pengusiran_jumlah'] : null
         );
         $this->linkAiIdentification($laporan, $user, (int) ($payload['ai_identifikasi_id'] ?? 0) ?: null);
 

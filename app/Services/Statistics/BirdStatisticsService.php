@@ -35,6 +35,13 @@ class BirdStatisticsService
     public const MIN_CORRELATION_SAMPLES = 30;
 
     /**
+     * Jumlah jenis yang tampil sebagai segmen sendiri di grafik bulanan per jenis; sisanya digabung "Lainnya".
+     */
+    public const STACKED_SPECIES_LIMIT = 5;
+
+    public const OTHER_SPECIES_LABEL = 'Lainnya';
+
+    /**
      * @var array<string, string>
      */
     private const FLIGHT_PHASES = [
@@ -66,7 +73,7 @@ class BirdStatisticsService
      * @return array{
      *     tahun: int,
      *     kpi: array{observasi: int, burung: int, jenis: int, kejadian: int, grid_risiko_tinggi: int},
-     *     tren: array{labels: list<string>, observasi: list<int>, burung: list<int>, shannon: list<float|null>},
+     *     tren: array{labels: list<string>, observasi: list<int>, burung: list<int>, shannon: list<float|null>, per_jenis: list<array{nama: string, jumlah: list<int>}>},
      *     top_jenis: list<array{nama: string, jumlah: int, persen: float}>,
      *     keanekaragaman: array{richness: int, total: int, shannon: float, simpson: float, evenness: float|null},
      *     grid: array{mulai: string, akhir: string, distribusi: array<string, int>, teratas: list<array{grid: string, jumlah: int, kelas: string}>},
@@ -299,7 +306,7 @@ class BirdStatisticsService
 
     /**
      * @param  Collection<int, array{nama: string, jumlah: int, tanggal: string}>  $birdRows
-     * @return array{labels: list<string>, observasi: list<int>, burung: list<int>, shannon: list<float|null>}
+     * @return array{labels: list<string>, observasi: list<int>, burung: list<int>, shannon: list<float|null>, per_jenis: list<array{nama: string, jumlah: list<int>}>}
      */
     private function monthlyTrend(int $year, Collection $birdRows): array
     {
@@ -325,7 +332,35 @@ class BirdStatisticsService
             'observasi' => $observasi,
             'burung' => $burung,
             'shannon' => $shannon,
+            'per_jenis' => $this->monthlySpeciesBreakdown($birdRows),
         ];
+    }
+
+    /**
+     * Ekor burung per bulan untuk jenis terbanyak setahun (grafik batang bertumpuk); jenis lain digabung "Lainnya".
+     * Jumlah semua segmen tiap bulan sama dengan total burung bulan itu.
+     *
+     * @param  Collection<int, array{nama: string, jumlah: int, tanggal: string}>  $birdRows
+     * @return list<array{nama: string, jumlah: list<int>}>
+     */
+    private function monthlySpeciesBreakdown(Collection $birdRows): array
+    {
+        $topSpecies = array_slice(array_keys($this->speciesCounts($birdRows)), 0, self::STACKED_SPECIES_LIMIT);
+
+        $series = array_fill_keys([...$topSpecies, self::OTHER_SPECIES_LABEL], array_fill(0, 12, 0));
+        foreach ($birdRows as $row) {
+            $name = in_array($row['nama'], $topSpecies, true) ? $row['nama'] : self::OTHER_SPECIES_LABEL;
+            $series[$name][(int) substr($row['tanggal'], 5, 2) - 1] += $row['jumlah'];
+        }
+
+        if (array_sum($series[self::OTHER_SPECIES_LABEL]) === 0) {
+            unset($series[self::OTHER_SPECIES_LABEL]);
+        }
+
+        return collect($series)
+            ->map(fn (array $counts, string $name): array => ['nama' => $name, 'jumlah' => $counts])
+            ->values()
+            ->all();
     }
 
     /**

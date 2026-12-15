@@ -60,4 +60,15 @@ class AiUiRenderTest extends TestCase
         $formResponse->assertSee('btnAiIdentifySpecies', false);
         $formResponse->assertSee('aiSpeciesResultPanel', false);
     }
+
+    public function test_admin_dashboard_defines_the_functions_used_by_the_ai_analysis_modal(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+
+        $response->assertOk();
+        $response->assertSee('function openModal(', false);
+        $response->assertSee('function closeModal(', false);
+    }
 }

@@ -101,6 +101,19 @@ class WhmpRiskMatrixService
         return self::levelFor($days, config('whmp.batas_hari_teramati'));
     }
 
+    /**
+     * Nilai [massa, kawanan] Tabel 2.7–2.8 untuk satwa di luar Tabel 2.11 (nilai bawaan bila tidak dikenali);
+     * null untuk satwa Tabel 2.11, yang di dokumen hanya punya nilai kemungkinan dan dampak.
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    public static function massAndFlock(string $speciesName): ?array
+    {
+        [$source, $values] = self::lookup($speciesName);
+
+        return $source === self::SOURCE_ESTIMATE ? $values : null;
+    }
+
     public static function impactFromMassAndFlock(int $mass, int $flock): int
     {
         return self::levelFor($mass * $flock, config('whmp.batas_massa_kawanan'));

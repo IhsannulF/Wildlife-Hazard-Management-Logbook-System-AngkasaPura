@@ -229,6 +229,22 @@
 <script>
   let currentAiPredictionId = null;
 
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+  }
+
   async function loadLatestAiPrediction() {
     const loadingEl = document.getElementById('aiBriefingLoading');
     const contentEl = document.getElementById('aiBriefingContent');
@@ -340,6 +356,9 @@
       // Alert conditions
       if (alertBox) {
         let showAlert = false;
+        // Kartu dimuat ulang tanpa refresh halaman, jadi peringatan analisis sebelumnya disembunyikan dulu.
+        [alertBox, ...['aiAlertExpired', 'aiAlertDataMinim', 'aiAlertFailed'].map((id) => document.getElementById(id))]
+          .forEach((el) => el?.classList.add('hidden'));
         if (data.is_expired) {
           document.getElementById('aiAlertExpired')?.classList.remove('hidden');
           showAlert = true;

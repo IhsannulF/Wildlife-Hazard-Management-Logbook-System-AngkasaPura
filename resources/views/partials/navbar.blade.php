@@ -262,6 +262,12 @@
             <span class="material-symbols-outlined text-lg {{ ($currentPage === 'berita-acara' || request()->routeIs('user.berita-acara')) ? 'text-[#00A9C1]' : 'text-slate-400' }}">description</span>
             <span class="flex-1">Berita Acara Saya</span>
           </a>
+
+          <!-- Lapor Kendala -->
+          <a href="{{ route('kendala.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ request()->routeIs('kendala.*') ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}" @if(request()->routeIs('kendala.*')) aria-current="page" @endif>
+            <span class="material-symbols-outlined text-lg {{ request()->routeIs('kendala.*') ? 'text-[#00A9C1]' : 'text-slate-400' }}">support_agent</span>
+            <span class="flex-1">Lapor Kendala</span>
+          </a>
         @endif
       </div>
     </div>
@@ -287,6 +293,12 @@
           <a href="{{ route('admin.attractor.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ request()->routeIs('admin.attractor.*') ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}" @if(request()->routeIs('admin.attractor.*')) aria-current="page" @endif>
             <span class="material-symbols-outlined text-lg {{ request()->routeIs('admin.attractor.*') ? 'text-[#00A9C1]' : 'text-slate-400' }}">water_drop</span>
             <span class="flex-1">Attractor</span>
+          </a>
+
+          <!-- Simulasi What-If (silabus SIE) -->
+          <a href="{{ route('admin.simulasi-risiko') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ request()->routeIs('admin.simulasi-risiko') ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}" @if(request()->routeIs('admin.simulasi-risiko')) aria-current="page" @endif>
+            <span class="material-symbols-outlined text-lg {{ request()->routeIs('admin.simulasi-risiko') ? 'text-[#00A9C1]' : 'text-slate-400' }}">tune</span>
+            <span class="flex-1">Simulasi What-If</span>
           </a>
 
           @php
@@ -374,6 +386,12 @@
           <a href="{{ route('admin.form-inspeksi.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ $isFormInspeksiNav ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}" @if($isFormInspeksiNav) aria-current="page" @endif>
             <span class="material-symbols-outlined text-lg {{ $isFormInspeksiNav ? 'text-[#00A9C1]' : 'text-slate-400' }}">tune</span>
             <span class="flex-1">Form Inspeksi</span>
+          </a>
+
+          <!-- Tiket Kendala -->
+          <a href="{{ route('admin.kendala.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A9C1] {{ request()->routeIs('admin.kendala.*') ? 'font-bold bg-cyan-50/90 text-[#007fa3] border-l-4 border-[#00A9C1] shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}" @if(request()->routeIs('admin.kendala.*')) aria-current="page" @endif>
+            <span class="material-symbols-outlined text-lg {{ request()->routeIs('admin.kendala.*') ? 'text-[#00A9C1]' : 'text-slate-400' }}">support_agent</span>
+            <span class="flex-1">Tiket Kendala</span>
           </a>
 
           <!-- Unduh Buku Log Bulanan (Bundle PDF) & Pusat Export -->
